@@ -368,7 +368,7 @@ describe('response schema breadth — minimal vs maximal', () => {
         idMember: ID,
         isUpload: true,
         mimeType: 'image/png',
-        previews: [],
+        previews: ['https://example.com/preview.png'],
         url: 'https://example.com/a.png',
         name: 'a.png',
         fileName: 'a.png',
@@ -379,6 +379,8 @@ describe('response schema breadth — minimal vs maximal', () => {
 
       expect(attachment.date).toBeInstanceOf(Date);
       expect(attachment.mimeType).toBe('image/png');
+      expect(attachment.bytes).toBe('1024');
+      expect(attachment.previews).toEqual(['https://example.com/preview.png']);
     });
   });
 

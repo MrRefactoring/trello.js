@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { z } from 'zod';
 import type { TrelloClient } from '../../src/createTrelloClient';
+import { AttachmentSchema } from '../../src/models/attachment';
 import { getLiveClient, getRawLiveClient, getMember2Id } from './setup/client';
+import { requireLiveEnv } from './setup/env';
 import { ResourceTracker } from './setup/resources';
 import { testName } from './helpers/naming';
 
@@ -552,6 +554,18 @@ describe('Cards', () => {
       expect(attachment.url).toBeUndefined();
     });
 
+    it('preserves creationMethod when selecting attachment fields', async () => {
+      const fields = ['id', 'creationMethod'];
+      const params = { id: cardId, idAttachment: attachmentId, fields };
+      const raw = await getRawLiveClient().cards.getCardAttachment(params);
+
+      expect(raw).toHaveProperty('creationMethod');
+      expect(await trello.cards.getCardAttachment(params)).toEqual(raw);
+      expect(await trello.cards.getCardAttachments({ id: cardId, fields })).toEqual([raw]);
+      const card = await trello.cards.getCard({ id: cardId, attachments: true, attachmentFields: fields });
+      expect(card.attachments).toEqual([raw]);
+    });
+
     it('deleteCardAttachment removes the attachment', async () => {
       await expect(
         trello.cards.deleteCardAttachment({ id: cardId, idAttachment: attachmentId }),
@@ -559,6 +573,44 @@ describe('Cards', () => {
 
       const attachments = await trello.cards.getCardAttachments({ id: cardId });
       expect(attachments.some(a => a.id === attachmentId)).toBe(false);
+    });
+
+    it('parses uploaded image metadata in create, get, and list responses', async () => {
+      const image = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAJYAAACWAQAAAAAUekxPAAAAGklEQVR4nO3BMQEAAADCoPVPbQ0PoAAAgHcDC7gAAYLKkSMAAAAASUVORK5CYII=',
+        'base64',
+      );
+      const body = new FormData();
+      body.set('file', new Blob([image], { type: 'image/png' }), 'attachment.png');
+      const { apiKey, apiToken } = requireLiveEnv();
+      const response = await fetch(`https://api.trello.com/1/cards/${cardId}/attachments`, {
+        method: 'POST',
+        headers: { Authorization: `OAuth oauth_consumer_key="${apiKey}", oauth_token="${apiToken}"` },
+        body,
+      });
+
+      expect(response.ok, `Image upload returned HTTP ${response.status}`).toBe(true);
+      const uploaded = AttachmentSchema.parse(await response.json());
+      expect(uploaded).toMatchObject({
+        isUpload: true,
+        bytes: image.length,
+        edgeColor: expect.stringMatching(/^#[0-9a-f]{6}$/i),
+        previews: expect.arrayContaining([expect.objectContaining({
+          id: expect.any(String),
+          _id: expect.any(String),
+          scaled: expect.any(Boolean),
+          url: expect.any(String),
+          bytes: expect.any(Number),
+          height: expect.any(Number),
+          width: expect.any(Number),
+        })]),
+      });
+
+      const retrieved = await trello.cards.getCardAttachment({ id: cardId, idAttachment: uploaded.id });
+      const attachments = await trello.cards.getCardAttachments({ id: cardId });
+
+      expect(retrieved).toMatchObject({ bytes: uploaded.bytes, edgeColor: uploaded.edgeColor, previews: uploaded.previews });
+      expect(attachments).toContainEqual(retrieved);
     });
   });
 

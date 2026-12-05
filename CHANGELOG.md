@@ -5,6 +5,7 @@
 ### Fixed
 
 - `trello.batch.run` now keeps the query parameters for each request in the batch. [#58](https://github.com/MrRefactoring/trello.js/issues/58)
+- `Attachment` now includes optional `creationMethod` as `unknown` and accepts the hex edge color, numeric byte count, and image previews Trello returns for uploads. Existing string byte counts and preview entries still parse. TypeScript code that uses `bytes` or preview entries as strings now needs to narrow their types.
 
 ### Changed
 

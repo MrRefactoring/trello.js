@@ -13,6 +13,7 @@ export const AttachmentFieldsSchema = openEnum([
   'previews',
   'url',
   'pos',
+  'creationMethod',
 ]);
 
 export type AttachmentFields = z.infer<typeof AttachmentFieldsSchema>;
