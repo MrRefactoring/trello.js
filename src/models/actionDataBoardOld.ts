@@ -7,6 +7,7 @@ export const ActionDataBoardOldSchema = apiObject({
   shortLink: z.string().optional(),
   desc: z.string().optional(),
   prefs: z.record(z.string(), z.any()).optional(),
+  closed: z.boolean().optional(),
 });
 
 export type ActionDataBoardOld = z.infer<typeof ActionDataBoardOldSchema>;

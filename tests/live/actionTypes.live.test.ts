@@ -76,6 +76,7 @@ const FIXTURE_TIMEOUT = 240_000;
 
 describe('Action types', () => {
   let trello!: TrelloClient;
+  let reopenedBoardId: string;
   const tracker = new ResourceTracker();
   const observed: RawAction[] = [];
   const skipped: string[] = [];
@@ -214,6 +215,10 @@ describe('Action types', () => {
 
     if (doomed) await step('deleteCard', () => trello.cards.deleteCard({ id: doomed.id }));
 
+    await trello.boards.updateBoard({ id: board2.id, closed: true });
+    await trello.boards.updateBoard({ id: board2.id, closed: false });
+    reopenedBoardId = board2.id;
+
     const rawClient = getRawLiveClient();
     const sources: Array<[string, () => Promise<unknown>]> = [
       ['card', () => rawClient.cards.getCardActions({ id: card.id, filter: 'all', limit: 1000 })],
@@ -261,6 +266,16 @@ describe('Action types', () => {
     }
 
     expect([...failures].map(([type, issues]) => `${type}: ${issues}`)).toEqual([]);
+  });
+
+  it('preserves both board closed states when closing and reopening a board', () => {
+    const transitions = observed
+      .filter(action => action.type === 'updateBoard')
+      .map(action => ActionUpdateBoardSchema.parse(action).data)
+      .filter(({ board }) => board.id === reopenedBoardId)
+      .map(({ board, old }) => [old.closed, board.closed]);
+
+    expect(transitions).toEqual(expect.arrayContaining([[false, true], [true, false]]));
   });
 
   it('reports the action types the union does not branch on', () => {
