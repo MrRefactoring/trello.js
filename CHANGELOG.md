@@ -1,6 +1,6 @@
 # Trello.js changelog
 
-## v2.3.1 (2026-11-19)
+## v2.3.1 (2026-12-05)
 
 ### Fixed
 
@@ -21,6 +21,8 @@ You can use an array or a comma-separated string for these parameters.
 | `getOrganizationMemberships` | `filter` |
 | `markAllNotificationsRead` | `ids` |
 | `search` | `idBoards` |
+
+- Raised the minimum Zod version to 4.6.7. The SDK build now uses TypeScript 7, and the development tools include pnpm 12 and Vitest 5.
 
 ## v2.3.0 (2026-10-11)
 
