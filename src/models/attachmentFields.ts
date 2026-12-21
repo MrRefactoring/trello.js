@@ -14,6 +14,7 @@ export const AttachmentFieldsSchema = openEnum([
   'url',
   'pos',
   'creationMethod',
+  'agentType',
 ]);
 
 export type AttachmentFields = z.infer<typeof AttachmentFieldsSchema>;

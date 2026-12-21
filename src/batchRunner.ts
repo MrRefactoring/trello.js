@@ -1,130 +1,92 @@
-import { buildUrl, type Client, type SendRequestOptions } from '#/core';
-import * as actionsNs from '#/api/actions';
-import * as boardsNs from '#/api/boards';
-import * as cardsNs from '#/api/cards';
-import * as checklistsNs from '#/api/checklists';
-import * as customFieldsNs from '#/api/customFields';
-import * as emojiNs from '#/api/emoji';
-import * as enterprisesNs from '#/api/enterprises';
-import * as labelsNs from '#/api/labels';
-import * as listsNs from '#/api/lists';
-import * as membersNs from '#/api/members';
-import * as notificationsNs from '#/api/notifications';
-import * as organizationsNs from '#/api/organizations';
-import * as pluginsNs from '#/api/plugins';
-import * as searchNs from '#/api/search';
-import * as tokensNs from '#/api/tokens';
-import * as webhooksNs from '#/api/webhooks';
+import { buildUrl, type Client, type RequestOptions, type SendRequestOptions } from '#/core';
+import { bindReads } from './batchReads';
 
-type UnboundModule<M> = {
-  [K in keyof M]: M[K] extends (client: Client, params: infer P) => infer R ? (params: P) => R : never;
-};
-
-export interface BatchClient {
-  actions: UnboundModule<typeof actionsNs>;
-  boards: UnboundModule<typeof boardsNs>;
-  cards: UnboundModule<typeof cardsNs>;
-  checklists: UnboundModule<typeof checklistsNs>;
-  customFields: UnboundModule<typeof customFieldsNs>;
-  emoji: UnboundModule<typeof emojiNs>;
-  enterprises: UnboundModule<typeof enterprisesNs>;
-  labels: UnboundModule<typeof labelsNs>;
-  lists: UnboundModule<typeof listsNs>;
-  members: UnboundModule<typeof membersNs>;
-  notifications: UnboundModule<typeof notificationsNs>;
-  organizations: UnboundModule<typeof organizationsNs>;
-  plugins: UnboundModule<typeof pluginsNs>;
-  search: UnboundModule<typeof searchNs>;
-  tokens: UnboundModule<typeof tokensNs>;
-  webhooks: UnboundModule<typeof webhooksNs>;
+export type BatchClient = ReturnType<typeof bindReads>;
+type Results<T extends readonly Promise<unknown>[]> = { -readonly [K in keyof T]: Awaited<T[K]> };
+type Settled<T extends readonly Promise<unknown>[]> = { -readonly [K in keyof T]: PromiseSettledResult<Awaited<T[K]>> };
+interface Captured {
+  url: string;
+  complete: (result?: Record<string, unknown>) => void;
+  reject: (error: unknown) => void;
 }
 
-interface Resolver {
-  resolve: (value: unknown) => void;
-  reject: (err: Error) => void;
-}
-
-function bindNs<M extends Record<string, (c: Client, ...a: never[]) => unknown>>(
-  ns: M,
-  client: Client,
-): UnboundModule<M> {
-  return Object.fromEntries(
-    Object.entries(ns).map(([key, fn]) => [key, (params: unknown) => fn(client, params as never)]),
-  ) as UnboundModule<M>;
-}
-
-export function createBatchRunner(realClient: Client) {
-  return async function run<const T extends readonly Promise<unknown>[]>(
+export function createBatchRunner(client: Client) {
+  async function execute<T extends readonly Promise<unknown>[]>(
     builder: (b: BatchClient) => T,
-  ): Promise<{ -readonly [K in keyof T]: Awaited<T[K]> }> {
-    const urls: string[] = [];
-    const resolvers: Resolver[] = [];
-    const innerPromises: Promise<unknown>[] = [];
+    options: RequestOptions = {},
+    settled = false,
+  ) {
+    const { signal } = options;
+    signal?.throwIfAborted();
+    const requests: Captured[] = [];
+    const batchClient = bindReads({
+      sendRequest<R>(config: SendRequestOptions<R>) {
+        if (config.method !== 'GET') throw new TypeError('Batch supports GET requests only');
 
-    const capturingClient: Client = {
-      sendRequest<R>(opts: SendRequestOptions<R>): Promise<R> {
-        const p = new Promise<R>((resolve, reject) => {
-          urls.push(buildUrl(opts.url, opts.searchParams));
-          resolvers.push({ resolve: resolve as (v: unknown) => void, reject });
+        return new Promise<R>((resolve, reject) => {
+          requests.push({
+            url: buildUrl(config.url, config.searchParams),
+            reject,
+            complete(item) {
+              const [status, data] = Object.entries(item ?? {}).at(0) ?? [];
+
+              if (!status || !(Number(status) >= 200 && Number(status) < 300)) {
+                reject(new Error('Batch request failed: ' + (status ?? 'missing response')));
+
+                return;
+              }
+
+              try {
+                resolve(config.schema && !client.skipParsing ? config.schema.parse(data) : (data as R));
+              } catch (error) {
+                reject(error);
+              }
+            },
+          });
         });
-        innerPromises.push(p as Promise<unknown>);
-
-        return p;
       },
-    };
-
-    const batchClient: BatchClient = {
-      actions: bindNs(actionsNs, capturingClient),
-      boards: bindNs(boardsNs, capturingClient),
-      cards: bindNs(cardsNs, capturingClient),
-      checklists: bindNs(checklistsNs, capturingClient),
-      customFields: bindNs(customFieldsNs, capturingClient),
-      emoji: bindNs(emojiNs, capturingClient),
-      enterprises: bindNs(enterprisesNs, capturingClient),
-      labels: bindNs(labelsNs, capturingClient),
-      lists: bindNs(listsNs, capturingClient),
-      members: bindNs(membersNs, capturingClient),
-      notifications: bindNs(notificationsNs, capturingClient),
-      organizations: bindNs(organizationsNs, capturingClient),
-      plugins: bindNs(pluginsNs, capturingClient),
-      search: bindNs(searchNs, capturingClient),
-      tokens: bindNs(tokensNs, capturingClient),
-      webhooks: bindNs(webhooksNs, capturingClient),
-    };
-
-    // Suppress unhandled rejections on the namespace function promises (e.g. boards.getBoard(...))
-    // — they reject when their inner promise is rejected, but we return innerPromises directly.
-    const builderResult = builder(batchClient);
-    builderResult.forEach(p => {
-      p.catch(() => {});
     });
+    const output = builder(batchClient);
+    const results = Promise.allSettled(output);
 
-    if (urls.length === 0) return [] as unknown as { -readonly [K in keyof T]: Awaited<T[K]> };
+    for (let i = 0; i < requests.length; i += 10) {
+      signal?.throwIfAborted();
+      const chunk = requests.slice(i, i + 10);
+      let rows: Record<string, unknown>[];
+      try {
+        rows = await client.sendRequest<Record<string, unknown>[]>({
+          method: 'GET',
+          url: '/batch',
+          searchParams: { urls: chunk.map(r => r.url).join(',') },
+          signal,
+        });
+        signal?.throwIfAborted();
+      } catch (error) {
+        if (signal?.aborted || !settled) throw error;
 
-    const results = await realClient.sendRequest<Array<Record<string, unknown>>>({
-      url: '/batch',
-      method: 'GET',
-      searchParams: { urls: urls.join(',') },
-    });
-
-    for (let i = 0; i < resolvers.length; i++) {
-      const item = results[i] as Record<string, unknown> | undefined;
-
-      if (item === undefined) {
-        resolvers[i].reject(new Error('Batch request failed: missing response'));
+        chunk.forEach(r => r.reject(error));
         continue;
       }
-
-      const [statusKey] = Object.keys(item);
-      const status = Number(statusKey);
-
-      if (status >= 200 && status < 300) {
-        resolvers[i].resolve(item[statusKey]);
-      } else {
-        resolvers[i].reject(new Error(`Batch request failed: ${JSON.stringify(item)}`));
-      }
+      chunk.forEach((request, index) => request.complete(rows[index]));
     }
 
-    return Promise.all(innerPromises) as unknown as { -readonly [K in keyof T]: Awaited<T[K]> };
+    const values = await results;
+
+    if (settled) return values;
+
+    return values.map(value => {
+      if (value.status === 'rejected') throw value.reason;
+
+      return value.value;
+    });
+  }
+
+  return {
+    run<const T extends readonly Promise<unknown>[]>(builder: (b: BatchClient) => T, options?: RequestOptions) {
+      return execute(builder, options) as Promise<Results<T>>;
+    },
+    runSettled<const T extends readonly Promise<unknown>[]>(builder: (b: BatchClient) => T, options?: RequestOptions) {
+      return execute(builder, options, true) as Promise<Settled<T>>;
+    },
   };
 }

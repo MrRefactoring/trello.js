@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { TrelloClient } from '../../src/createTrelloClient';
-import { getLiveClient, getRawLiveClient, getMember2Id, getMember2Email } from './setup/client';
+import { getLiveClient, getRawLiveClient, hasSecondTestMember, getMember2Id, getMember2Email } from './setup/client';
 import { ResourceTracker } from './setup/resources';
 import { testName } from './helpers/naming';
 
@@ -152,7 +152,7 @@ describe('Boards', () => {
       expect(updated.memberType).toBe('admin');
     });
 
-    it('inviteBoardMember adds the second member by email and returns BoardMembersResult', async () => {
+    it.runIf(hasSecondTestMember())('inviteBoardMember adds the second member by email and returns BoardMembersResult', async () => {
       const result = await trello.boards.inviteBoardMember({
         id: boardId,
         email: getMember2Email(),
@@ -162,7 +162,7 @@ describe('Boards', () => {
       expect(result.members.some(m => m.id === getMember2Id())).toBe(true);
     });
 
-    it('updateBoardMember changes the second member role to admin', async () => {
+    it.runIf(hasSecondTestMember())('updateBoardMember changes the second member role to admin', async () => {
       const result = await trello.boards.updateBoardMember({
         id: boardId,
         idMember: getMember2Id(),
@@ -173,12 +173,13 @@ describe('Boards', () => {
       expect(membership?.memberType).toBe('admin');
     });
 
-    it('removeBoardMember removes the second member', async () => {
-      const result = await trello.boards.removeBoardMember({
+    it.runIf(hasSecondTestMember())('removeBoardMember removes the second member', async () => {
+      await trello.boards.removeBoardMember({
         id: boardId,
         idMember: getMember2Id(),
       });
-      expect(result.members.some(m => m.id === getMember2Id())).toBe(false);
+      const members = await trello.boards.getBoardMembers({ id: boardId });
+      expect(members.some(m => m.id === getMember2Id())).toBe(false);
     });
   });
 

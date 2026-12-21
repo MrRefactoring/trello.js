@@ -1,3 +1,7 @@
+import type { Collection } from '#/core/collection';
+import { aliasValue } from '#/core/aliasValue';
+import type { Selected } from '#/core/selection';
+import { byId, collection } from '#/core/collection';
 import { OrganizationSchema, type Organization } from '#/models/organization';
 import { FieldValueSchema, type FieldValue } from '#/models/fieldValue';
 import { ActionSchema, type Action } from '#/models/action';
@@ -134,11 +138,11 @@ export async function getOrganizationField<T = unknown>(
 }
 
 /** List the actions on a Workspace */
-export async function getOrganizationActions(
+export function getOrganizationActions<const P extends GetOrganizationActions>(
   client: Client,
-  parameters: GetOrganizationActions,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Action[]> {
+): Collection<Selected<Action, P>> {
   const config: SendRequestOptions<Action[]> = {
     url: `/organizations/${parameters.id}/actions`,
     method: 'GET',
@@ -162,15 +166,23 @@ export async function getOrganizationActions(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return byId<Selected<Action, P>>(
+    before =>
+      client.sendRequest(
+        before === undefined
+          ? config
+          : { ...config, searchParams: { ...config.searchParams, page: undefined, before } },
+      ) as Promise<Selected<Action, P>[]>,
+    options?.signal,
+  );
 }
 
 /** List the boards in a Workspace */
-export async function getOrganizationBoards(
+export function getOrganizationBoards<const P extends GetOrganizationBoards>(
   client: Client,
-  parameters: GetOrganizationBoards,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Board[]> {
+): Collection<Selected<Board, P>> {
   const config: SendRequestOptions<Board[]> = {
     url: `/organizations/${parameters.id}/boards`,
     method: 'GET',
@@ -182,15 +194,20 @@ export async function getOrganizationBoards(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Board, P>>(
+    client.sendRequest(config) as Promise<Selected<Board, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Retrieve the exports that exist for the given organization */
-export async function getOrganizationExports(
+export function getOrganizationExports(
   client: Client,
   parameters: GetOrganizationExports,
   options?: RequestOptions,
-): Promise<Export[]> {
+): Collection<Export> {
   const config: SendRequestOptions<Export[]> = {
     url: `/organizations/${parameters.id}/exports`,
     method: 'GET',
@@ -198,7 +215,7 @@ export async function getOrganizationExports(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Export>(client.sendRequest(config) as Promise<Export[]>, undefined, undefined, options?.signal);
 }
 
 /** Kick off CSV export for an organization */
@@ -221,11 +238,11 @@ export async function createOrganizationExport(
 }
 
 /** List the members in a Workspace */
-export async function getOrganizationMembers(
+export function getOrganizationMembers(
   client: Client,
   parameters: GetOrganizationMembers,
   options?: RequestOptions,
-): Promise<Member[]> {
+): Collection<Member> {
   const config: SendRequestOptions<Member[]> = {
     url: `/organizations/${parameters.id}/members`,
     method: 'GET',
@@ -233,7 +250,7 @@ export async function getOrganizationMembers(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Member>(client.sendRequest(config) as Promise<Member[]>, undefined, undefined, options?.signal);
 }
 
 export async function updateOrganizationMembers(
@@ -256,11 +273,11 @@ export async function updateOrganizationMembers(
 }
 
 /** List the memberships of a Workspace */
-export async function getOrganizationMemberships(
+export function getOrganizationMemberships(
   client: Client,
   parameters: GetOrganizationMemberships,
   options?: RequestOptions,
-): Promise<Memberships[]> {
+): Collection<Memberships> {
   const config: SendRequestOptions<Memberships[]> = {
     url: `/organizations/${parameters.id}/memberships`,
     method: 'GET',
@@ -272,7 +289,12 @@ export async function getOrganizationMemberships(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Memberships>(
+    client.sendRequest(config) as Promise<Memberships[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get a single Membership for an Organization */
@@ -295,11 +317,11 @@ export async function getOrganizationMembership(
 }
 
 /** Get organization scoped pluginData on this Workspace */
-export async function getOrganizationPluginData(
+export function getOrganizationPluginData(
   client: Client,
   parameters: GetOrganizationPluginData,
   options?: RequestOptions,
-): Promise<PluginData[]> {
+): Collection<PluginData> {
   const config: SendRequestOptions<PluginData[]> = {
     url: `/organizations/${parameters.id}/pluginData`,
     method: 'GET',
@@ -307,15 +329,20 @@ export async function getOrganizationPluginData(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<PluginData>(
+    client.sendRequest(config) as Promise<PluginData[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** List the organization's collections */
-export async function getOrganizationTags(
+export function getOrganizationTags(
   client: Client,
   parameters: GetOrganizationTags,
   options?: RequestOptions,
-): Promise<Tag[]> {
+): Collection<Tag> {
   const config: SendRequestOptions<Tag[]> = {
     url: `/organizations/${parameters.id}/tags`,
     method: 'GET',
@@ -323,7 +350,7 @@ export async function getOrganizationTags(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Tag>(client.sendRequest(config) as Promise<Tag[]>, undefined, undefined, options?.signal);
 }
 
 /** Create a Tag in an Organization */
@@ -386,7 +413,7 @@ export async function deactivateOrganizationMember(
     url: `/organizations/${parameters.id}/members/${parameters.idMember}/deactivated`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'deactivated'),
     },
     signal: options?.signal,
   };
@@ -501,4 +528,12 @@ export async function getOrganizationNewBillableGuests(
   };
 
   return await client.sendRequest(config);
+}
+
+export function activateOrganizationMember(
+  client: Client,
+  parameters: { id: string; idMember: string },
+  options?: RequestOptions,
+) {
+  return deactivateOrganizationMember(client, { ...parameters, deactivated: false }, options);
 }

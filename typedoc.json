@@ -5,13 +5,23 @@
     "src/models",
     "src/parameters",
     "src/core/index.ts",
-    "src/createTrelloClient.ts"
+    "src/createTrelloClient.ts",
+    "src/core/searchQuery.ts",
+    "src/core/selection.ts",
+    "src/core/collection.ts"
   ],
   "entryPointStrategy": "expand",
-  "exclude": ["**/*.test.ts", "**/index.ts"],
+  "exclude": [
+    "**/*.test.ts",
+    "**/index.ts"
+  ],
   "tsconfig": "tsconfig.json",
   "out": "docs/api",
-  "plugin": ["typedoc-plugin-zod", "typedoc-plugin-markdown", "typedoc-vitepress-theme"],
+  "plugin": [
+    "typedoc-plugin-zod",
+    "typedoc-plugin-markdown",
+    "typedoc-vitepress-theme"
+  ],
   "hidePageHeader": true,
   "hideBreadcrumbs": true,
   "readme": "none",
@@ -20,7 +30,18 @@
   "expandObjects": false,
   "expandParameters": false,
   "parametersFormat": "table",
-  "sidebar": { "autoConfiguration": true, "format": "vitepress" },
+  "sidebar": {
+    "autoConfiguration": true,
+    "format": "vitepress"
+  },
   "docsRoot": "docs",
-  "intentionallyNotExported": ["BatchClient"]
+  "intentionallyNotExported": [
+    "bindReads",
+    "Input",
+    "Range",
+    "Results",
+    "Settled",
+    "Project",
+    "PickFields"
+  ]
 }

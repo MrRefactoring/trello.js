@@ -1,3 +1,5 @@
+import { aliasValue } from '#/core/aliasValue';
+import type { Selected } from '#/core/selection';
 import { NotificationSchema, type Notification } from '#/models/notification';
 import { FieldValueSchema, type FieldValue } from '#/models/fieldValue';
 import { BoardSchema, type Board } from '#/models/board';
@@ -19,11 +21,11 @@ import type { GetNotificationOrganization } from '#/parameters/getNotificationOr
 import type { Client, RequestOptions, SendRequestOptions } from '#/core';
 import type { z } from 'zod';
 
-export async function getNotification(
+export function getNotification<const P extends GetNotification>(
   client: Client,
-  parameters: GetNotification,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Notification> {
+): Promise<Selected<Notification, P>> {
   const config: SendRequestOptions<Notification> = {
     url: `/notifications/${parameters.id}`,
     method: 'GET',
@@ -49,7 +51,7 @@ export async function getNotification(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Notification, P>>;
 }
 
 /** Update the read status of a notification */
@@ -116,7 +118,7 @@ export async function updateNotificationUnreadStatus(
     url: `/notifications/${parameters.id}/unread`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'unread'),
     },
     schema: NotificationSchema,
     signal: options?.signal,
@@ -126,11 +128,11 @@ export async function updateNotificationUnreadStatus(
 }
 
 /** Get the board a notification is associated with */
-export async function getNotificationBoard(
+export function getNotificationBoard<const P extends GetNotificationBoard>(
   client: Client,
-  parameters: GetNotificationBoard,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Board> {
+): Promise<Selected<Board, P>> {
   const config: SendRequestOptions<Board> = {
     url: `/notifications/${parameters.id}/board`,
     method: 'GET',
@@ -141,15 +143,15 @@ export async function getNotificationBoard(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Board, P>>;
 }
 
 /** Get the card a notification is associated with */
-export async function getNotificationCard(
+export function getNotificationCard<const P extends GetNotificationCard>(
   client: Client,
-  parameters: GetNotificationCard,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Card> {
+): Promise<Selected<Card, P>> {
   const config: SendRequestOptions<Card> = {
     url: `/notifications/${parameters.id}/card`,
     method: 'GET',
@@ -160,15 +162,15 @@ export async function getNotificationCard(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Card, P>>;
 }
 
 /** Get the list a notification is associated with */
-export async function getNotificationList(
+export function getNotificationList<const P extends GetNotificationList>(
   client: Client,
-  parameters: GetNotificationList,
+  parameters: P,
   options?: RequestOptions,
-): Promise<TrelloList> {
+): Promise<Selected<TrelloList, P>> {
   const config: SendRequestOptions<TrelloList> = {
     url: `/notifications/${parameters.id}/list`,
     method: 'GET',
@@ -179,15 +181,15 @@ export async function getNotificationList(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<TrelloList, P>>;
 }
 
 /** Get the member (not the creator) a notification is about */
-export async function getNotificationMember(
+export function getNotificationMember<const P extends GetNotificationMember>(
   client: Client,
-  parameters: GetNotificationMember,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Member> {
+): Promise<Selected<Member, P>> {
   const config: SendRequestOptions<Member> = {
     url: `/notifications/${parameters.id}/member`,
     method: 'GET',
@@ -198,15 +200,15 @@ export async function getNotificationMember(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Member, P>>;
 }
 
 /** Get the member who created the notification */
-export async function getNotificationCreator(
+export function getNotificationCreator<const P extends GetNotificationCreator>(
   client: Client,
-  parameters: GetNotificationCreator,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Member> {
+): Promise<Selected<Member, P>> {
   const config: SendRequestOptions<Member> = {
     url: `/notifications/${parameters.id}/memberCreator`,
     method: 'GET',
@@ -217,15 +219,15 @@ export async function getNotificationCreator(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Member, P>>;
 }
 
 /** Get the organization a notification is associated with */
-export async function getNotificationOrganization(
+export function getNotificationOrganization<const P extends GetNotificationOrganization>(
   client: Client,
-  parameters: GetNotificationOrganization,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Organization> {
+): Promise<Selected<Organization, P>> {
   const config: SendRequestOptions<Organization> = {
     url: `/notifications/${parameters.id}/organization`,
     method: 'GET',
@@ -236,5 +238,13 @@ export async function getNotificationOrganization(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Organization, P>>;
+}
+
+export function markNotificationRead(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateNotification(client, { ...parameters, unread: false }, options);
+}
+
+export function markNotificationUnread(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateNotification(client, { ...parameters, unread: true }, options);
 }

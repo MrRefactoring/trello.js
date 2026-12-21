@@ -19,6 +19,7 @@ export function createClient(config: ClientConfig | Client): Client {
   const skipParsing = config.skipParsing ?? false;
 
   return {
+    skipParsing,
     async sendRequest<T>(options: SendRequestOptions<T>): Promise<T> {
       const fullUrl = buildUrl(baseUrl + options.url, {
         ...options.searchParams,

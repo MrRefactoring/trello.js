@@ -1,3 +1,10 @@
+import type * as Params from '#/parameters';
+import type { Collection } from '#/core/collection';
+import type { Selected } from '#/core/selection';
+import { collection } from '#/core/collection';
+import { serializeQuery } from '#/core/searchQuery';
+
+export * from '#/core/searchQuery';
 import { SearchResultSchema, type SearchResult } from '#/models/searchResult';
 import { MemberSchema, type Member } from '#/models/member';
 import type { Search } from '#/parameters/search';
@@ -6,12 +13,16 @@ import type { Client, RequestOptions, SendRequestOptions } from '#/core';
 import { z } from 'zod';
 
 /** Find what you're looking for in Trello */
-export async function search(client: Client, parameters: Search, options?: RequestOptions): Promise<SearchResult> {
+export function search<const P extends Search>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Promise<Selected<SearchResult, P, never>> {
   const config: SendRequestOptions<SearchResult> = {
     url: '/search',
     method: 'GET',
     searchParams: {
-      query: parameters.query,
+      query: serializeQuery(parameters.query),
       idBoards: parameters.idBoards,
       idOrganizations: Array.isArray(parameters.idOrganizations)
         ? parameters.idOrganizations.join(',')
@@ -39,15 +50,11 @@ export async function search(client: Client, parameters: Search, options?: Reque
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<SearchResult, P, never>>;
 }
 
 /** Search for Trello members. */
-export async function searchMembers(
-  client: Client,
-  parameters: SearchMembers,
-  options?: RequestOptions,
-): Promise<Member[]> {
+export function searchMembers(client: Client, parameters: SearchMembers, options?: RequestOptions): Collection<Member> {
   const config: SendRequestOptions<Member[]> = {
     url: '/search/members/',
     method: 'GET',
@@ -62,5 +69,52 @@ export async function searchMembers(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Member>(client.sendRequest(config) as Promise<Member[]>, undefined, undefined, options?.signal);
+}
+
+export function searchCards<const P extends Omit<Params.Search, 'modelTypes'>>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Collection<NonNullable<Selected<SearchResult, P, never>['cards']>[number]> {
+  const load = async (cardsPage?: number) =>
+    ((await search(client, { ...parameters, modelTypes: 'cards', cardsPage }, options)).cards ?? []) as NonNullable<
+      Selected<SearchResult, P, never>['cards']
+    >;
+
+  return collection(
+    load(parameters.cardsPage),
+    (_, index) => {
+      const page = (parameters.cardsPage ?? 0) + index;
+
+      return page <= 100 ? load(page) : undefined;
+    },
+    undefined,
+    options?.signal,
+  );
+}
+
+export function searchBoards<const P extends Omit<Params.Search, 'modelTypes'>>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Collection<NonNullable<Selected<SearchResult, P, never>['boards']>[number]> {
+  const load = async (cardsPage?: number) =>
+    ((await search(client, { ...parameters, modelTypes: 'boards', cardsPage }, options)).boards ?? []) as NonNullable<
+      Selected<SearchResult, P, never>['boards']
+    >;
+
+  return collection(load(parameters.cardsPage), undefined, undefined, options?.signal);
+}
+
+export function searchOrganizations<const P extends Omit<Params.Search, 'modelTypes'>>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Collection<NonNullable<Selected<SearchResult, P, never>['organizations']>[number]> {
+  const load = async (cardsPage?: number) =>
+    ((await search(client, { ...parameters, modelTypes: 'organizations', cardsPage }, options)).organizations ??
+      []) as NonNullable<Selected<SearchResult, P, never>['organizations']>;
+
+  return collection(load(parameters.cardsPage), undefined, undefined, options?.signal);
 }

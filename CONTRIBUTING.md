@@ -13,7 +13,7 @@ Thanks for considering a contribution. Quick orientation before you dive in.
 ```bash
 pnpm install
 pnpm run build      # tsc — confirms a clean compile
-pnpm run test       # 53 unit tests + live tests if .env.live present
+pnpm run test       # unit and live tests with credentials in .env
 ```
 
 ## Scripts
@@ -23,7 +23,7 @@ pnpm run test       # 53 unit tests + live tests if .env.live present
 | `pnpm run build` | TypeScript build to `dist/` |
 | `pnpm run test` | All tests (unit + live) |
 | `pnpm vitest run` | Unit tests only |
-| `pnpm run test:live` | Live tests against the real Trello API (requires `.env.live`) |
+| `pnpm run test:live` | Live tests against the real Trello API (requires `.env`) |
 | `pnpm run test:coverage` | Combined coverage report |
 | `pnpm run docs:dev` | Serve the docs site locally |
 | `pnpm run docs:build` | Build the docs site to `docs/.vitepress/dist` |
@@ -48,7 +48,7 @@ The only hand-maintained code is:
 
 ## Live tests
 
-Copy `.env.example` to `.env.live`, fill in `TRELLO_KEY`, `TRELLO_TOKEN`, and any other required vars, then:
+Copy `.env.example` to `.env`, fill in `TRELLO_API_KEY` and `TRELLO_API_TOKEN`, then:
 
 ```bash
 pnpm run test:live
@@ -62,7 +62,7 @@ Live tests use a `ResourceTracker` to clean up after themselves (LIFO order, run
 - [ ] `pnpm vitest run` is green
 - [ ] If you touched the public API, the contract snapshot updates (`tests/unit/__snapshots__/createTrelloClient.test.ts.snap`) make sense
 - [ ] If you touched docs source, `pnpm run docs:build` succeeds
-- [ ] No edits to `src/api/`, `src/models/`, `src/parameters/` (these are generated and will be overwritten)
+- [ ] Changes to `src/api/`, `src/models/`, `src/parameters/`, `src/batchReads.ts`, and `src/createTrelloClient.ts` come from regeneration
 
 ## License
 

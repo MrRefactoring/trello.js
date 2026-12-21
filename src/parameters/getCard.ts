@@ -110,6 +110,7 @@ export const GetCardSchema = z.object({
         'url',
         'pos',
         'creationMethod',
+        'agentType',
       ]),
       z.array(
         openEnum([
@@ -125,6 +126,7 @@ export const GetCardSchema = z.object({
           'url',
           'pos',
           'creationMethod',
+          'agentType',
         ]),
       ),
     ])

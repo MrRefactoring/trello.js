@@ -1,5 +1,38 @@
 # Trello.js changelog
 
+## v2.4.0 (2026-12-21)
+
+### Added
+
+- Search with strings, objects, or `searchQuery()`. Use `searchCards`, `searchBoards`, and `searchOrganizations` for one result type.
+- Use `await` for one response or `for await` for items. The same request shares its first page. Methods without a page mechanism iterate one response. Import `paginatedResponse` from `trello.js/tests` for typed mocks.
+- Use shortcuts for card moves, completion, archiving, subscriptions, checklist assignments, notification status, webhooks, and membership updates.
+- Three experimental methods support attachment edits and board or member Power-Up data. APIs marked `@experimental` can change in a minor release when Trello changes its contract.
+- Batch reads support cancellation, ordered groups of ten, and per-item errors through `runSettled`.
+
+### Changed
+
+- Literal field selectors narrow root and nested result types. Dynamic selectors retain the existing model. Code that reads fields it did not request may need to add those fields.
+- Prefer semantic parameters such as `idMember` and `idLabel`. Legacy `value` is deprecated for these operations. Passing both names raises an error.
+- The batch builder accepts GET methods only. It validates each response and applies the same date conversions as a direct read. Use standalone methods for writes.
+- Typed collection mocks must return a promise with an async iterator. See the [migration examples](https://mrrefactoring.github.io/trello.js/guide/collections).
+- Attachment responses accept `agentType` and continue to accept optional `creationMethod`.
+- Updated build, lint, and development dependencies. The minimum Node.js version remains 22.
+
+| Dependency | 2.3.1 | 2.4.0 |
+| --- | --- | --- |
+| @arethetypeswrong/cli | 0.18.5 | 0.18.6 |
+| @stylistic/eslint-plugin | 6.0.1 | 6.1.0 |
+| @types/node | 22.20.1 | 22.20.8 |
+| eslint | 10.16.0 | 10.17.0 |
+| jscodeshift | 17.4.0 | 17.4.1 |
+| pnpm | 12.26.0 | 12.30.1 |
+| prettier | 3.10.2 | 3.10.3 |
+| tsx | 4.23.15 | 4.23.16 |
+| typescript-eslint | 8.74.0 | 8.76.0 |
+| typescript-native (typescript) | 7.0.2 | 7.1.2 |
+| vite | 8.4.1 | 8.4.4 |
+
 ## v2.3.1 (2026-12-05)
 
 ### Fixed

@@ -39,7 +39,7 @@ describe('Members', () => {
     it('getMember returns non-empty fullName', async () => {
       const member = await trello.members.getMember({ id: 'me' });
       expect(typeof member.fullName).toBe('string');
-      expect(member.fullName.length).toBeGreaterThan(0);
+      expect(member.fullName?.length).toBeGreaterThan(0);
     });
 
     it('getMemberField returns _value for username field', async () => {

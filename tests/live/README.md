@@ -28,7 +28,10 @@ pnpm test:live:watch
 
 - All tests create resources under isolated boards named `[tljs:<run-id>]`.
 - Boards are deleted in `afterAll`, even when tests fail.
-- Missing credentials (no `.env`) skip all tests without error — CI without secrets is safe.
+- Set `TRELLO_API_KEY` and `TRELLO_API_TOKEN` before you run the live suite.
+- To test invitations, set `TRELLO_TEST_INVITATIONS=true` and supply `TRELLO_MEMBER2_ID` and `TRELLO_MEMBER2_EMAIL` for a dedicated second test account.
+- Set `TRELLO_TEST_NOTIFICATION_WRITES=true` only on a disposable account. These tests change the read state of existing notifications.
+- The cleanup step deletes only boards from the current run.
 - Tests are serial (`singleFork: true`) to stay within Trello rate limits.
 
 ## Architecture

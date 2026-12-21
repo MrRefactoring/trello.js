@@ -4,7 +4,7 @@
   "imports": {
     "#/*": "./src/*"
   },
-  "version": "2.3.1",
+  "version": "2.4.0",
   "description": "Type-safe Trello REST API client for TypeScript and JavaScript. ESM-only, tree-shakable, runtime-validated by Zod 4. Full coverage of boards, cards, lists, checklists, members, webhooks, organizations. Atlassian Trello SDK for Node.js 22+ and modern browsers.",
   "author": "Vladislav Tupikin <vladislav.tupikin@icloud.com>",
   "license": "MIT",
@@ -100,6 +100,10 @@
     "./webhooks": {
       "types": "./dist/api/webhooks.d.ts",
       "import": "./dist/api/webhooks.js"
+    },
+    "./tests": {
+      "types": "./dist/tests/index.d.ts",
+      "import": "./dist/tests/index.js"
     }
   },
   "repository": {
@@ -169,32 +173,32 @@
     "provenance": true
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.5",
+    "@arethetypeswrong/cli": "^0.18.6",
     "@eslint/js": "^10.0.1",
     "@resvg/resvg-js": "^2.6.2",
-    "@stylistic/eslint-plugin": "^6.0.1",
+    "@stylistic/eslint-plugin": "^6.1.0",
     "@types/jscodeshift": "^17.3.0",
-    "@types/node": "^22.20.1",
+    "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "^5.1.2",
     "dotenv": "^18.0.10",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
     "jiti": "^2.7.0",
-    "jscodeshift": "^17.4.0",
-    "prettier": "^3.10.2",
+    "jscodeshift": "^17.4.1",
+    "prettier": "^3.10.3",
     "prettier-plugin-jsdoc": "^1.8.1",
     "sitemap": "^10.0.0",
     "tsc-alias": "^1.9.12",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typedoc": "0.28.20",
     "typedoc-plugin-markdown": "^4.14.1",
     "typedoc-plugin-zod": "^1.4.3",
     "typedoc-vitepress-theme": "^1.1.4",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.74.0",
-    "typescript-native": "npm:typescript@^7.0.2",
-    "vite": "^8.4.1",
+    "typescript-eslint": "^8.76.0",
+    "typescript-native": "npm:typescript@^7.1.2",
+    "vite": "^8.4.4",
     "vitepress": "^1.6.4",
     "vitest": "^5.1.2"
   },
@@ -204,5 +208,5 @@
   "engines": {
     "node": ">=22"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.30.1"
 }

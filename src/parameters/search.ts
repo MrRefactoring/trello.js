@@ -1,9 +1,10 @@
+import { SearchQuerySchema } from '#/core/searchQuery';
 import { z } from 'zod';
 import { openEnum } from '#/core';
 
 export const SearchSchema = z.object({
   /** The search query with a length of 1 to 16384 characters */
-  query: z.string().max(16834, 'query must be at most 16834 characters'),
+  query: SearchQuerySchema,
   /** `mine` or a comma-separated list of Board IDs */
   idBoards: z.union([openEnum(['mine']), z.array(openEnum(['mine']))]).optional(),
   /** A comma-separated list of Organization IDs */

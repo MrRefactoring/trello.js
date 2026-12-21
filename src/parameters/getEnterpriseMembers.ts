@@ -84,7 +84,7 @@ export const GetEnterpriseMembersSchema = z.object({
   /** Any integer between 0 and 9999. */
   startIndex: z.number().optional(),
   /** SCIM-style filter. */
-  count: z.string().optional(),
+  count: z.union([z.number(), z.string()]).optional(),
   /**
    * Any valid value that the [nested organization field
    * resource](https://developer.atlassian.com/cloud/trello/guides/rest-api/nested-resources/) accepts.

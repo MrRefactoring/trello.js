@@ -62,7 +62,7 @@ describe('Notifications', () => {
 
   // ─── read / unread mutation ─────────────────────────────────────────────────
 
-  describe('read / unread', () => {
+  describe.runIf(process.env.TRELLO_TEST_NOTIFICATION_WRITES === 'true')('read / unread', () => {
     it('updateNotification returns the updated Notification', async ({ skip }) => {
       if (!notificationsAvailable) skip();
       const updated = await trello.notifications.updateNotification({ id: notificationId, unread: false });

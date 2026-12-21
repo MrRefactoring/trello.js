@@ -15,6 +15,7 @@ export const AttachmentSchema = apiObject({
   previews: z.array(z.union([ImageDescriptorSchema, z.string()])).optional(),
   url: z.string().optional(),
   pos: z.number().optional(),
+  agentType: z.unknown().optional(),
   aiSummary: z.unknown().optional(),
   creationMethod: z.unknown().optional(),
   fileName: z.string().nullish(),

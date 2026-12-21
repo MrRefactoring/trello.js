@@ -20,6 +20,7 @@ export const ClaimableOrganizationsSchema = apiObject({
       }),
     )
     .optional(),
+  cursor: z.string().nullish(),
   claimableCount: z.number().optional(),
 });
 

@@ -53,7 +53,7 @@ const transform: Transform = (file: FileInfo, api: API): string => {
           spec.imported.name === 'TrelloClient'
         ) {
           const importSpec = spec as ImportSpecifier;
-          const oldLocal = importSpec.local ? importSpec.local.name : 'TrelloClient';
+          const oldLocal = typeof importSpec.local?.name === 'string' ? importSpec.local.name : 'TrelloClient';
           importSpec.imported = j.identifier('createTrelloClient');
 
           // Only rename the local binding if user didn't alias it.

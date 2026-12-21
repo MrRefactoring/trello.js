@@ -1,3 +1,7 @@
+import type { Collection } from '#/core/collection';
+import { aliasValue } from '#/core/aliasValue';
+import type { Selected } from '#/core/selection';
+import { collection, indexed } from '#/core/collection';
 import { EnterpriseSchema, type Enterprise } from '#/models/enterprise';
 import { EnterpriseAuditLogSchema, type EnterpriseAuditLog } from '#/models/enterpriseAuditLog';
 import { EnterpriseAdminSchema, type EnterpriseAdmin } from '#/models/enterpriseAdmin';
@@ -34,11 +38,11 @@ import type { Client, RequestOptions, SendRequestOptions } from '#/core';
 import { z } from 'zod';
 
 /** Get an enterprise by its ID. */
-export async function getEnterprise(
+export function getEnterprise<const P extends GetEnterprise>(
   client: Client,
-  parameters: GetEnterprise,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Enterprise> {
+): Promise<Selected<Enterprise, P>> {
   const config: SendRequestOptions<Enterprise> = {
     url: `/enterprises/${parameters.id}`,
     method: 'GET',
@@ -61,7 +65,7 @@ export async function getEnterprise(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Enterprise, P>>;
 }
 
 /**
@@ -72,11 +76,11 @@ export async function getEnterprise(
  * NOTE: For enterprises that have opted in to user management via AdminHub, the auditlog will will contain actions
  * taken in AdminHub, but may not contain the source for those actions.
  */
-export async function getEnterpriseAuditLog(
+export function getEnterpriseAuditLog(
   client: Client,
   parameters: GetEnterpriseAuditLog,
   options?: RequestOptions,
-): Promise<EnterpriseAuditLog[]> {
+): Collection<EnterpriseAuditLog> {
   const config: SendRequestOptions<EnterpriseAuditLog[]> = {
     url: `/enterprises/${parameters.id}/auditlog`,
     method: 'GET',
@@ -84,15 +88,20 @@ export async function getEnterpriseAuditLog(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<EnterpriseAuditLog>(
+    client.sendRequest(config) as Promise<EnterpriseAuditLog[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get an enterprise's admin members. */
-export async function getEnterpriseAdmins(
+export function getEnterpriseAdmins<const P extends GetEnterpriseAdmins>(
   client: Client,
-  parameters: GetEnterpriseAdmins,
+  parameters: P,
   options?: RequestOptions,
-): Promise<EnterpriseAdmin> {
+): Promise<Selected<EnterpriseAdmin, P>> {
   const config: SendRequestOptions<EnterpriseAdmin> = {
     url: `/enterprises/${parameters.id}/admins`,
     method: 'GET',
@@ -103,7 +112,7 @@ export async function getEnterpriseAdmins(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<EnterpriseAdmin, P>>;
 }
 
 /** Get the signup URL for an enterprise. */
@@ -132,7 +141,7 @@ export async function getEnterpriseSignUpUrl(
  * Get an enterprise's users. You can choose to retrieve licensed members, board guests, etc. The response is paginated
  * and will return 100 users at a time.
  */
-export async function getUser(client: Client, parameters: GetUser, options?: RequestOptions): Promise<Membership[]> {
+export function getUser(client: Client, parameters: GetUser, options?: RequestOptions): Collection<Membership> {
   const config: SendRequestOptions<Membership[]> = {
     url: `/enterprises/${parameters.id}/members/query`,
     method: 'GET',
@@ -151,15 +160,20 @@ export async function getUser(client: Client, parameters: GetUser, options?: Req
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Membership>(
+    client.sendRequest(config) as Promise<Membership[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get the members of an enterprise. */
-export async function getEnterpriseMembers(
+export function getEnterpriseMembers<const P extends GetEnterpriseMembers>(
   client: Client,
-  parameters: GetEnterpriseMembers,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Member[]> {
+): Collection<Selected<Member, P>> {
   const config: SendRequestOptions<Member[]> = {
     url: `/enterprises/${parameters.id}/members`,
     method: 'GET',
@@ -178,15 +192,23 @@ export async function getEnterpriseMembers(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return indexed<Selected<Member, P>>(
+    client.sendRequest(config) as Promise<Selected<Member, P>[]>,
+    parameters.startIndex ?? 0,
+    startIndex =>
+      client.sendRequest({ ...config, searchParams: { ...config.searchParams, startIndex } }) as Promise<
+        Selected<Member, P>[]
+      >,
+    options?.signal,
+  );
 }
 
 /** Get a specific member of an enterprise by ID. */
-export async function getEnterpriseMember(
+export function getEnterpriseMember<const P extends GetEnterpriseMember>(
   client: Client,
-  parameters: GetEnterpriseMember,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Member> {
+): Promise<Selected<Member, P>> {
   const config: SendRequestOptions<Member> = {
     url: `/enterprises/${parameters.id}/members/${parameters.idMember}`,
     method: 'GET',
@@ -199,7 +221,7 @@ export async function getEnterpriseMember(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Member, P>>;
 }
 
 /** Get whether an organization can be transferred to an enterprise. */
@@ -219,11 +241,11 @@ export async function getEnterpriseTransferrableOrganization(
 }
 
 /** Get a list of organizations that can be transferred to an enterprise when given a bulk list of organizations. */
-export async function getEnterpriseBulkTransferrableOrganizations(
+export function getEnterpriseBulkTransferrableOrganizations(
   client: Client,
   parameters: GetEnterpriseBulkTransferrableOrganizations,
   options?: RequestOptions,
-): Promise<TransferrableOrganization[]> {
+): Collection<TransferrableOrganization> {
   const config: SendRequestOptions<TransferrableOrganization[]> = {
     url: `/enterprises/${parameters.id}/transferrable/bulk/${parameters.idOrganizations}`,
     method: 'GET',
@@ -231,7 +253,12 @@ export async function getEnterpriseBulkTransferrableOrganizations(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<TransferrableOrganization>(
+    client.sendRequest(config) as Promise<TransferrableOrganization[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Decline enterpriseJoinRequests from one organization or bulk amount of organizations */
@@ -241,7 +268,7 @@ export async function updateEnterpriseJoinRequests(
   options?: RequestOptions,
 ): Promise<void> {
   const config: SendRequestOptions<void> = {
-    url: `/enterprises/$${parameters.id}/enterpriseJoinRequest/bulk`,
+    url: `/enterprises/${parameters.id}/enterpriseJoinRequest/bulk`,
     method: 'PUT',
     searchParams: {
       idOrganizations: parameters.idOrganizations,
@@ -256,11 +283,11 @@ export async function updateEnterpriseJoinRequests(
  * Get the Workspaces that are claimable by the enterprise by ID. Can optionally query for workspaces based on
  * activeness/ inactiveness.
  */
-export async function getEnterpriseClaimableOrganizations(
+export function getEnterpriseClaimableOrganizations(
   client: Client,
   parameters: GetEnterpriseClaimableOrganizations,
   options?: RequestOptions,
-): Promise<ClaimableOrganizations> {
+): Collection<NonNullable<ClaimableOrganizations['organizations']>[number], ClaimableOrganizations> {
   const config: SendRequestOptions<ClaimableOrganizations> = {
     url: `/enterprises/${parameters.id}/claimableOrganizations`,
     method: 'GET',
@@ -275,15 +302,23 @@ export async function getEnterpriseClaimableOrganizations(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection(
+    client.sendRequest(config) as Promise<ClaimableOrganizations>,
+    page =>
+      page.cursor
+        ? client.sendRequest({ ...config, searchParams: { ...config.searchParams, cursor: page.cursor } })
+        : undefined,
+    page => page.organizations ?? [],
+    options?.signal,
+  );
 }
 
 /** Get the Workspaces that are pending for the enterprise by ID. */
-export async function getEnterprisePendingOrganizations(
+export function getEnterprisePendingOrganizations(
   client: Client,
   parameters: GetEnterprisePendingOrganizations,
   options?: RequestOptions,
-): Promise<PendingOrganizations[]> {
+): Collection<PendingOrganizations> {
   const config: SendRequestOptions<PendingOrganizations[]> = {
     url: `/enterprises/${parameters.id}/pendingOrganizations`,
     method: 'GET',
@@ -295,7 +330,12 @@ export async function getEnterprisePendingOrganizations(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<PendingOrganizations>(
+    client.sendRequest(config) as Promise<PendingOrganizations[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Create an auth Token for an Enterprise. */
@@ -318,11 +358,11 @@ export async function createEnterpriseToken(
 }
 
 /** Get the organizations of an enterprise. */
-export async function getEnterpriseOrganizations(
+export function getEnterpriseOrganizations<const P extends GetEnterpriseOrganizations>(
   client: Client,
-  parameters: GetEnterpriseOrganizations,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Organization[]> {
+): Collection<Selected<Organization, P>> {
   const config: SendRequestOptions<Organization[]> = {
     url: `/enterprises/${parameters.id}/organizations`,
     method: 'GET',
@@ -336,7 +376,15 @@ export async function getEnterpriseOrganizations(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return indexed<Selected<Organization, P>>(
+    client.sendRequest(config) as Promise<Selected<Organization, P>[]>,
+    parameters.startIndex ?? 1,
+    startIndex =>
+      client.sendRequest({ ...config, searchParams: { ...config.searchParams, startIndex } }) as Promise<
+        Selected<Organization, P>[]
+      >,
+    options?.signal,
+  );
 }
 
 /**
@@ -379,7 +427,7 @@ export async function updateEnterpriseMemberLicensed(
     url: `/enterprises/${parameters.id}/members/${parameters.idMember}/licensed`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'licensed'),
     },
     schema: MemberSchema,
     signal: options?.signal,
@@ -402,7 +450,7 @@ export async function deactivateEnterpriseMember(
     url: `/enterprises/${parameters.id}/members/${parameters.idMember}/deactivated`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'deactivated'),
       fields: Array.isArray(parameters.fields) ? parameters.fields.join(',') : parameters.fields,
       organization_fields: Array.isArray(parameters.organizationFields)
         ? parameters.organizationFields.join(',')
@@ -476,11 +524,11 @@ export async function removeEnterpriseOrganization(
  * being added to the enterprise asynchronously. A 200 response only indicates receipt of the request, it does not
  * indicate successful addition to the enterprise.
  */
-export async function getEnterpriseBulkOrganizations(
+export function getEnterpriseBulkOrganizations(
   client: Client,
   parameters: GetEnterpriseBulkOrganizations,
   options?: RequestOptions,
-): Promise<Organization[]> {
+): Collection<Organization> {
   const config: SendRequestOptions<Organization[]> = {
     url: `/enterprises/${parameters.id}/organizations/bulk/${parameters.idOrganizations}`,
     method: 'GET',
@@ -488,5 +536,34 @@ export async function getEnterpriseBulkOrganizations(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Organization>(
+    client.sendRequest(config) as Promise<Organization[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
+}
+
+export function activateEnterpriseMember(
+  client: Client,
+  parameters: { id: string; idMember: string },
+  options?: RequestOptions,
+) {
+  return deactivateEnterpriseMember(client, { ...parameters, deactivated: false }, options);
+}
+
+export function licenseEnterpriseMember(
+  client: Client,
+  parameters: { id: string; idMember: string },
+  options?: RequestOptions,
+) {
+  return updateEnterpriseMemberLicensed(client, { ...parameters, licensed: true }, options);
+}
+
+export function unlicenseEnterpriseMember(
+  client: Client,
+  parameters: { id: string; idMember: string },
+  options?: RequestOptions,
+) {
+  return updateEnterpriseMemberLicensed(client, { ...parameters, licensed: false }, options);
 }

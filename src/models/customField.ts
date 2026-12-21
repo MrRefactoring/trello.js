@@ -3,6 +3,7 @@ import { apiObject, openEnum } from '#/core';
 
 export const CustomFieldSchema = apiObject({
   id: z.string(),
+  name: z.string().optional(),
   idModel: z.string().optional(),
   modelType: openEnum(['card', 'board', 'member']).optional(),
   fieldGroup: z.string().optional(),

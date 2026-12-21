@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress';
 import typedocSidebar from '../api/typedoc-sidebar.json' with { type: 'json' };
-import typedocSidebarRu from '../api/typedoc-sidebar.ru.json' with { type: 'json' };
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 const SITE_URL = 'https://mrrefactoring.github.io/trello.js';
 const SITE_TITLE = 'trello.js';
@@ -16,6 +17,7 @@ const guideSidebar = (prefix = '') => [
       { text: prefix ? 'Установка' : 'Installation', link: `${prefix}/guide/installation` },
       { text: prefix ? 'Аутентификация' : 'Authentication', link: `${prefix}/guide/authentication` },
       { text: prefix ? 'Tree-Shaking' : 'Tree-Shaking', link: `${prefix}/guide/tree-shaking` },
+      { text: prefix ? 'Поиск и коллекции' : 'Search and collections', link: `${prefix}/guide/collections` },
       { text: 'TypeScript', link: `${prefix}/guide/typescript` },
       { text: prefix ? 'Обработка ошибок' : 'Error Handling', link: `${prefix}/guide/error-handling` },
     ],
@@ -75,13 +77,25 @@ const guideSidebar = (prefix = '') => [
 ];
 
 const apiSidebar = [{ text: 'API Reference', items: typedocSidebar }];
-const apiSidebarRu = [{ text: 'API Reference', items: typedocSidebarRu }];
+
 
 export default defineConfig({
   title: SITE_TITLE,
   description: SITE_DESCRIPTION_EN,
   base: '/trello.js/',
   cleanUrls: true,
+  metaChunk: true,
+  buildConcurrency: 8,
+  srcExclude: ['ru/api/**'],
+  async buildEnd({ outDir, pages }) {
+    const redirect = '<!doctype html><meta charset="utf-8"><script>location.replace(location.pathname.replace("/ru/api/","/api/")+location.search+location.hash)</script>';
+    for (const page of pages) {
+      if (!page.startsWith('api/')) continue;
+      const file = join(outDir, 'ru', page.replace(/\.md$/, '.html'));
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, redirect);
+    }
+  },
   lastUpdated: false,
   ignoreDeadLinks: [
     'localhostLinks',
@@ -224,7 +238,7 @@ export default defineConfig({
           '/ru/guide/': guideSidebar('/ru'),
           '/ru/recipes/': guideSidebar('/ru'),
           '/ru/migration/': guideSidebar('/ru'),
-          '/ru/api/': apiSidebarRu,
+          '/api/': apiSidebar,
         },
         editLink: {
           pattern: 'https://github.com/MrRefactoring/trello.js/edit/master/docs/:path',

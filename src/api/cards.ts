@@ -1,3 +1,7 @@
+import type { Collection } from '#/core/collection';
+import { aliasValue } from '#/core/aliasValue';
+import type { Selected } from '#/core/selection';
+import { byId, collection } from '#/core/collection';
 import { CardSchema, type Card } from '#/models/card';
 import { FieldValueSchema, type FieldValue } from '#/models/fieldValue';
 import { ActionSchema, type Action } from '#/models/action';
@@ -92,7 +96,11 @@ export async function createCard(client: Client, parameters: CreateCard, options
 }
 
 /** Get a card by its ID */
-export async function getCard(client: Client, parameters: GetCard, options?: RequestOptions): Promise<Card> {
+export function getCard<const P extends GetCard>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Promise<Selected<Card, P>> {
   const config: SendRequestOptions<Card> = {
     url: `/cards/${parameters.id}`,
     method: 'GET',
@@ -120,7 +128,7 @@ export async function getCard(client: Client, parameters: GetCard, options?: Req
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Card, P>>;
 }
 
 /** Update a card. Query parameters may also be replaced with a JSON request body instead. */
@@ -185,11 +193,11 @@ export async function getCardField<T = unknown>(
  * List the Actions on a Card. See [Nested
  * Resources](https://developer.atlassian.com/cloud/trello/guides/rest-api/nested-resources/) for more information.
  */
-export async function getCardActions(
+export function getCardActions<const P extends GetCardActions>(
   client: Client,
-  parameters: GetCardActions,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Action[]> {
+): Collection<Selected<Action, P>> {
   const config: SendRequestOptions<Action[]> = {
     url: `/cards/${parameters.id}/actions`,
     method: 'GET',
@@ -213,15 +221,23 @@ export async function getCardActions(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return byId<Selected<Action, P>>(
+    before =>
+      client.sendRequest(
+        before === undefined
+          ? config
+          : { ...config, searchParams: { ...config.searchParams, page: undefined, before } },
+      ) as Promise<Selected<Action, P>[]>,
+    options?.signal,
+  );
 }
 
 /** List the attachments on a card */
-export async function getCardAttachments(
+export function getCardAttachments<const P extends GetCardAttachments>(
   client: Client,
-  parameters: GetCardAttachments,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Attachment[]> {
+): Collection<Selected<Attachment, P>> {
   const config: SendRequestOptions<Attachment[]> = {
     url: `/cards/${parameters.id}/attachments`,
     method: 'GET',
@@ -233,7 +249,12 @@ export async function getCardAttachments(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Attachment, P>>(
+    client.sendRequest(config) as Promise<Selected<Attachment, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /**
@@ -263,11 +284,11 @@ export async function createCardAttachment(
 }
 
 /** Get a specific Attachment on a Card. */
-export async function getCardAttachment(
+export function getCardAttachment<const P extends GetCardAttachment>(
   client: Client,
-  parameters: GetCardAttachment,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Attachment> {
+): Promise<Selected<Attachment, P>> {
   const config: SendRequestOptions<Attachment> = {
     url: `/cards/${parameters.id}/attachments/${parameters.idAttachment}`,
     method: 'GET',
@@ -278,7 +299,7 @@ export async function getCardAttachment(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Attachment, P>>;
 }
 
 /** Delete an Attachment */
@@ -297,7 +318,11 @@ export async function deleteCardAttachment(
 }
 
 /** Get the board a card is on */
-export async function getCardBoard(client: Client, parameters: GetCardBoard, options?: RequestOptions): Promise<Board> {
+export function getCardBoard<const P extends GetCardBoard>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Promise<Selected<Board, P>> {
   const config: SendRequestOptions<Board> = {
     url: `/cards/${parameters.id}/board`,
     method: 'GET',
@@ -308,15 +333,15 @@ export async function getCardBoard(client: Client, parameters: GetCardBoard, opt
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Board, P>>;
 }
 
 /** Get the completed checklist items on a card */
-export async function getCardCheckItemStates(
+export function getCardCheckItemStates<const P extends GetCardCheckItemStates>(
   client: Client,
-  parameters: GetCardCheckItemStates,
+  parameters: P,
   options?: RequestOptions,
-): Promise<CheckItemState[]> {
+): Collection<Selected<CheckItemState, P>> {
   const config: SendRequestOptions<CheckItemState[]> = {
     url: `/cards/${parameters.id}/checkItemStates`,
     method: 'GET',
@@ -327,15 +352,20 @@ export async function getCardCheckItemStates(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<CheckItemState, P>>(
+    client.sendRequest(config) as Promise<Selected<CheckItemState, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get the checklists on a card */
-export async function getCardChecklists(
+export function getCardChecklists<const P extends GetCardChecklists>(
   client: Client,
-  parameters: GetCardChecklists,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Checklist[]> {
+): Collection<Selected<Checklist, P>> {
   const config: SendRequestOptions<Checklist[]> = {
     url: `/cards/${parameters.id}/checklists`,
     method: 'GET',
@@ -351,7 +381,12 @@ export async function getCardChecklists(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Checklist, P>>(
+    client.sendRequest(config) as Promise<Selected<Checklist, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Create a new checklist on a card */
@@ -376,11 +411,11 @@ export async function createCardChecklist(
 }
 
 /** Get a specific checkItem on a card */
-export async function getCardCheckItem(
+export function getCardCheckItem<const P extends GetCardCheckItem>(
   client: Client,
-  parameters: GetCardCheckItem,
+  parameters: P,
   options?: RequestOptions,
-): Promise<CheckItem> {
+): Promise<Selected<CheckItem, P>> {
   const config: SendRequestOptions<CheckItem> = {
     url: `/cards/${parameters.id}/checkItem/${parameters.idCheckItem}`,
     method: 'GET',
@@ -391,7 +426,7 @@ export async function getCardCheckItem(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<CheckItem, P>>;
 }
 
 /** Update an item in a checklist on a card. */
@@ -435,11 +470,11 @@ export async function deleteCardCheckItem(
 }
 
 /** Get the list a card is in */
-export async function getCardList(
+export function getCardList<const P extends GetCardList>(
   client: Client,
-  parameters: GetCardList,
+  parameters: P,
   options?: RequestOptions,
-): Promise<TrelloList> {
+): Promise<Selected<TrelloList, P>> {
   const config: SendRequestOptions<TrelloList> = {
     url: `/cards/${parameters.id}/list`,
     method: 'GET',
@@ -450,15 +485,15 @@ export async function getCardList(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<TrelloList, P>>;
 }
 
 /** Get the members on a card */
-export async function getCardMembers(
+export function getCardMembers<const P extends GetCardMembers>(
   client: Client,
-  parameters: GetCardMembers,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Member[]> {
+): Collection<Selected<Member, P>> {
   const config: SendRequestOptions<Member[]> = {
     url: `/cards/${parameters.id}/members`,
     method: 'GET',
@@ -469,15 +504,20 @@ export async function getCardMembers(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Member, P>>(
+    client.sendRequest(config) as Promise<Selected<Member, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get the members who have voted on a card */
-export async function getCardMembersVoted(
+export function getCardMembersVoted<const P extends GetCardMembersVoted>(
   client: Client,
-  parameters: GetCardMembersVoted,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Member[]> {
+): Collection<Selected<Member, P>> {
   const config: SendRequestOptions<Member[]> = {
     url: `/cards/${parameters.id}/membersVoted`,
     method: 'GET',
@@ -488,7 +528,12 @@ export async function getCardMembersVoted(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Member, P>>(
+    client.sendRequest(config) as Promise<Selected<Member, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Vote on the card for a given member. */
@@ -497,7 +542,7 @@ export async function voteOnCard(client: Client, parameters: VoteOnCard, options
     url: `/cards/${parameters.id}/membersVoted`,
     method: 'POST',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'idMember'),
     },
     signal: options?.signal,
   };
@@ -506,11 +551,11 @@ export async function voteOnCard(client: Client, parameters: VoteOnCard, options
 }
 
 /** Get any shared pluginData on a card. */
-export async function getCardPluginData(
+export function getCardPluginData(
   client: Client,
   parameters: GetCardPluginData,
   options?: RequestOptions,
-): Promise<PluginData[]> {
+): Collection<PluginData> {
   const config: SendRequestOptions<PluginData[]> = {
     url: `/cards/${parameters.id}/pluginData`,
     method: 'GET',
@@ -518,15 +563,20 @@ export async function getCardPluginData(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<PluginData>(
+    client.sendRequest(config) as Promise<PluginData[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get the stickers on a card */
-export async function getCardStickers(
+export function getCardStickers<const P extends GetCardStickers>(
   client: Client,
-  parameters: GetCardStickers,
+  parameters: P,
   options?: RequestOptions,
-): Promise<CardSticker[]> {
+): Collection<Selected<CardSticker, P>> {
   const config: SendRequestOptions<CardSticker[]> = {
     url: `/cards/${parameters.id}/stickers`,
     method: 'GET',
@@ -537,7 +587,12 @@ export async function getCardStickers(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<CardSticker, P>>(
+    client.sendRequest(config) as Promise<Selected<CardSticker, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Add a sticker to a card */
@@ -564,11 +619,11 @@ export async function createCardSticker(
 }
 
 /** Get a specific sticker on a card */
-export async function getCardSticker(
+export function getCardSticker<const P extends GetCardSticker>(
   client: Client,
-  parameters: GetCardSticker,
+  parameters: P,
   options?: RequestOptions,
-): Promise<CardSticker> {
+): Promise<Selected<CardSticker, P>> {
   const config: SendRequestOptions<CardSticker> = {
     url: `/cards/${parameters.id}/stickers/${parameters.idSticker}`,
     method: 'GET',
@@ -579,7 +634,7 @@ export async function getCardSticker(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<CardSticker, P>>;
 }
 
 /** Update a sticker on a card */
@@ -696,11 +751,11 @@ export async function updateCardCustomFields(
 }
 
 /** Get the custom field items for a card. */
-export async function getCardCustomFieldItems(
+export function getCardCustomFieldItems(
   client: Client,
   parameters: GetCardCustomFieldItems,
   options?: RequestOptions,
-): Promise<CustomFieldItems[]> {
+): Collection<CustomFieldItems> {
   const config: SendRequestOptions<CustomFieldItems[]> = {
     url: `/cards/${parameters.id}/customFieldItems`,
     method: 'GET',
@@ -708,7 +763,12 @@ export async function getCardCustomFieldItems(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<CustomFieldItems>(
+    client.sendRequest(config) as Promise<CustomFieldItems[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Add a new comment to a card */
@@ -736,7 +796,7 @@ export async function addCardLabel(client: Client, parameters: AddCardLabel, opt
     url: `/cards/${parameters.id}/idLabels`,
     method: 'POST',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'idLabel'),
     },
     signal: options?.signal,
   };
@@ -754,7 +814,7 @@ export async function addCardMember(
     url: `/cards/${parameters.id}/idMembers`,
     method: 'POST',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'idMember'),
     },
     schema: z.array(MemberSchema),
     signal: options?.signal,
@@ -875,4 +935,85 @@ export async function removeCardChecklist(
   };
 
   return await client.sendRequest(config);
+}
+
+export function moveCard(
+  client: Client,
+  parameters: { id: string; idList: string; idBoard?: string; pos?: number | 'top' | 'bottom' },
+  options?: RequestOptions,
+) {
+  return updateCard(client, { ...parameters }, options);
+}
+
+export function completeCard(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateCard(client, { ...parameters, dueComplete: true }, options);
+}
+
+export function reopenCard(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateCard(client, { ...parameters, dueComplete: false }, options);
+}
+
+export function completeCardCheckItem(
+  client: Client,
+  parameters: { id: string; idCheckItem: string },
+  options?: RequestOptions,
+) {
+  return updateCardCheckItem(client, { ...parameters, state: 'complete' }, options);
+}
+
+export function reopenCardCheckItem(
+  client: Client,
+  parameters: { id: string; idCheckItem: string },
+  options?: RequestOptions,
+) {
+  return updateCardCheckItem(client, { ...parameters, state: 'incomplete' }, options);
+}
+
+export function assignCardCheckItem(
+  client: Client,
+  parameters: { id: string; idCheckItem: string; idMember: string },
+  options?: RequestOptions,
+) {
+  return updateCardCheckItem(client, { ...parameters }, options);
+}
+
+export function unassignCardCheckItem(
+  client: Client,
+  parameters: { id: string; idCheckItem: string },
+  options?: RequestOptions,
+) {
+  return updateCardCheckItem(client, { ...parameters, idMember: 'null' }, options);
+}
+
+export function archiveCard(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateCard(client, { ...parameters, closed: true }, options);
+}
+
+export function restoreCard(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateCard(client, { ...parameters, closed: false }, options);
+}
+
+export function subscribeToCard(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateCard(client, { ...parameters, subscribed: true }, options);
+}
+
+export function unsubscribeFromCard(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateCard(client, { ...parameters, subscribed: false }, options);
+}
+
+/** @experimental */
+export function updateCardAttachment(
+  client: Client,
+  parameters: { id: string; idAttachment: string } & ({ name: string; url?: string } | { name?: string; url: string }),
+  options?: RequestOptions,
+) {
+  const { id, idAttachment, ...searchParams } = parameters;
+
+  return client.sendRequest({
+    url: '/cards/' + id + '/attachments/' + idAttachment,
+    method: 'PUT',
+    searchParams,
+    schema: AttachmentSchema,
+    signal: options?.signal,
+  });
 }

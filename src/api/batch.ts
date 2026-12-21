@@ -14,3 +14,5 @@ export async function run(client: Client, parameters: Run, options?: RequestOpti
 
   return await client.sendRequest(config);
 }
+
+export { createBatchRunner, type BatchClient } from '#/batchRunner';
