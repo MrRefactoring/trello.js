@@ -66,13 +66,14 @@ describe('Enterprises', () => {
     it('getEnterpriseAdmins returns an object with admins array', async ({ skip }) => {
       if (!enterpriseAvailable) skip();
       const result = await trello.enterprises.getEnterpriseAdmins({ id: enterpriseId });
-      expect(Array.isArray(result.admins)).toBe(true);
+      expect(result).toHaveProperty('admins', expect.any(Array));
     });
 
     it('each admin entry has an id', async ({ skip }) => {
       if (!enterpriseAvailable) skip();
       const result = await trello.enterprises.getEnterpriseAdmins({ id: enterpriseId });
-      for (const admin of result.admins ?? []) {
+      if (!('admins' in result) || !Array.isArray(result.admins)) throw new Error('Expected enterprise admins');
+      for (const admin of result.admins) {
         expect(typeof admin.id).toBe('string');
       }
     });
@@ -145,7 +146,7 @@ describe('Enterprises', () => {
       if (!enterpriseAvailable || !firstOrgId) skip();
       const orgs = await trello.enterprises.getEnterpriseBulkOrganizations({
         id: enterpriseId,
-        idOrganizations: firstOrgId!,
+        idOrganizations: [firstOrgId!],
       });
       expect(Array.isArray(orgs)).toBe(true);
     });
@@ -182,7 +183,7 @@ describe('Enterprises', () => {
       if (!enterpriseAvailable || !firstOrgId) skip();
       const result = await trello.enterprises.getEnterpriseBulkTransferrableOrganizations({
         id: enterpriseId,
-        idOrganizations: firstOrgId!,
+        idOrganizations: [firstOrgId!],
       });
       expect(Array.isArray(result)).toBe(true);
     });

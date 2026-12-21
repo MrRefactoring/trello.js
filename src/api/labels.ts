@@ -1,3 +1,4 @@
+import type { Selected } from '#/core/selection';
 import { LabelSchema, type Label } from '#/models/label';
 import type { GetLabel } from '#/parameters/getLabel';
 import type { UpdateLabel } from '#/parameters/updateLabel';
@@ -7,7 +8,11 @@ import type { CreateLabel } from '#/parameters/createLabel';
 import type { Client, RequestOptions, SendRequestOptions } from '#/core';
 
 /** Get information about a single Label. */
-export async function getLabel(client: Client, parameters: GetLabel, options?: RequestOptions): Promise<Label> {
+export function getLabel<const P extends GetLabel>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Promise<Selected<Label, P>> {
   const config: SendRequestOptions<Label> = {
     url: `/labels/${parameters.id}`,
     method: 'GET',
@@ -18,7 +23,7 @@ export async function getLabel(client: Client, parameters: GetLabel, options?: R
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Label, P>>;
 }
 
 /** Update a label by ID. */

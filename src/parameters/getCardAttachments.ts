@@ -21,6 +21,7 @@ export const GetCardAttachmentsSchema = z.object({
         'url',
         'pos',
         'creationMethod',
+        'agentType',
       ]),
       z.array(
         openEnum([
@@ -36,6 +37,7 @@ export const GetCardAttachmentsSchema = z.object({
           'url',
           'pos',
           'creationMethod',
+          'agentType',
         ]),
       ),
     ])

@@ -70,4 +70,6 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --trust-lockfile
 
+      - run: pnpm exec tsc --project tsconfig.test.json
+
       - run: pnpm vitest run

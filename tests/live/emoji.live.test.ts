@@ -20,9 +20,9 @@ describe('Emoji', () => {
   it('emoji entries have name and native fields', async () => {
     const emoji = await trello.emoji.getEmoji();
 
-    expect(emoji.trello.length).toBeGreaterThan(0);
+    expect(emoji.trello?.length).toBeGreaterThan(0);
 
-    const first = emoji.trello[0];
+    const first = emoji.trello?.[0];
 
     expect(typeof first?.name).toBe('string');
   });

@@ -1,0 +1,49 @@
+# trello.js
+
+Use ESM on Node.js 22 or later. You can also use a browser bundler.
+Import createTrelloClient from trello.js.
+Pass apiKey and apiToken to createTrelloClient. Keep credentials out of source files.
+
+## Search
+
+Import searchQuery from trello.js/search.
+Use client.search.search({ query }) for mixed results.
+Use client.search.searchCards({ query }) for cards.
+The query can be a string, an object, or a builder.
+Use searchQuery().board('Development').is('open').not({ has: 'attachments' }) to find open cards without attachments.
+Use String(query) to get the Trello search string from a builder.
+Use raw() only for trusted Trello syntax.
+Use client.search.searchMembers({ query: 'Ada' }) for a member name.
+
+## Read collections
+
+Use await to get one response.
+Use for await to read each item from a collection.
+The same request object reuses the first response.
+The SDK requests more pages only if the method supports pagination.
+Use limit to set the page size. Use break to stop the loop.
+Pass { signal } as the second argument to cancel requests.
+
+## Select fields
+
+Use client.cards.getCard({ id, fields: ['name'] }) to select the card name.
+Pass members: true and memberFields: ['fullName'] to select member names.
+Check optional fields before use.
+
+## Batch
+
+Use client.batch.run(b => [b.cards.getCard({ id })]) for GET requests.
+Each request returns one response. The SDK sends groups of up to ten requests in sequence.
+Use client.batch.runSettled to inspect each success or failure.
+Check result.status before you read result.value.
+
+## Tests
+
+Import paginatedResponse from trello.js/tests.
+Return paginatedResponse([[{ id: 'a' }], [{ id: 'b' }]]) from a mock.
+Do not use an async function for this mock. An async function removes the iterator.
+
+## References
+
+- [Search and collections](https://mrrefactoring.github.io/trello.js/guide/collections)
+- [API](https://mrrefactoring.github.io/trello.js/api/)

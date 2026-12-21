@@ -1,3 +1,5 @@
+import type { Collection } from '#/core/collection';
+import { collection } from '#/core/collection';
 import { CustomFieldSchema, type CustomField } from '#/models/customField';
 import { CustomFieldOptionSchema, type CustomFieldOption } from '#/models/customFieldOption';
 import type { CreateCustomField } from '#/parameters/createCustomField';
@@ -88,11 +90,11 @@ export async function deleteCustomField(
 }
 
 /** Get the options of a drop down Custom Field */
-export async function getCustomFieldOptions(
+export function getCustomFieldOptions(
   client: Client,
   parameters: GetCustomFieldOptions,
   options?: RequestOptions,
-): Promise<CustomFieldOption[]> {
+): Collection<CustomFieldOption> {
   const config: SendRequestOptions<CustomFieldOption[]> = {
     url: `/customFields/${parameters.id}/options`,
     method: 'GET',
@@ -100,7 +102,12 @@ export async function getCustomFieldOptions(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<CustomFieldOption>(
+    client.sendRequest(config) as Promise<CustomFieldOption[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Add an option to a dropdown Custom Field */

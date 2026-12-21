@@ -40,3 +40,7 @@ export function getMember2Id(): string {
 export function getMember2Email(): string {
   return getEnv().member2Email;
 }
+
+export function hasSecondTestMember(): boolean {
+  return process.env.TRELLO_TEST_INVITATIONS === 'true' && Boolean(getMember2Id() && getMember2Email());
+}

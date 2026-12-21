@@ -1,7 +1,9 @@
 import { config } from 'dotenv';
 import { resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
 
-const TLJS_PREFIX = '[tljs:';
+const run = randomUUID();
+const TLJS_PREFIX = `[tljs:${run}]`;
 const DELETE_ATTEMPTS = 4;
 
 interface TrelloBoard {
@@ -49,7 +51,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 
   if (!apiKey || !apiToken) return async () => {};
 
-  await purgeLeftoverBoards(apiKey, apiToken);
+  process.env.TRELLO_TEST_RUN = run;
 
   return async () => {
     await purgeLeftoverBoards(apiKey, apiToken);

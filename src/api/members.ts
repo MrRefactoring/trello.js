@@ -1,3 +1,8 @@
+import type { Collection } from '#/core/collection';
+import { aliasValue } from '#/core/aliasValue';
+import type { Selected } from '#/core/selection';
+import { byId, collection } from '#/core/collection';
+import { PluginDataSchema } from '#/models/pluginData';
 import { MemberSchema, type Member } from '#/models/member';
 import { FieldValueSchema, type FieldValue } from '#/models/fieldValue';
 import { ActionSchema, type Action } from '#/models/action';
@@ -64,7 +69,11 @@ import type { Client, RequestOptions, SendRequestOptions } from '#/core';
 import { z } from 'zod';
 
 /** Get a member */
-export async function getMember(client: Client, parameters: GetMember, options?: RequestOptions): Promise<Member> {
+export function getMember<const P extends GetMember>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Promise<Selected<Member, P>> {
   const config: SendRequestOptions<Member> = {
     url: `/members/${parameters.id}`,
     method: 'GET',
@@ -98,7 +107,7 @@ export async function getMember(client: Client, parameters: GetMember, options?:
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Member, P>>;
 }
 
 /** Update a Member */
@@ -144,11 +153,11 @@ export async function getMemberField<T = unknown>(
 }
 
 /** List the actions for a member */
-export async function getMemberActions(
+export function getMemberActions<const P extends GetMemberActions>(
   client: Client,
-  parameters: GetMemberActions,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Action[]> {
+): Collection<Selected<Action, P>> {
   const config: SendRequestOptions<Action[]> = {
     url: `/members/${parameters.id}/actions`,
     method: 'GET',
@@ -172,15 +181,23 @@ export async function getMemberActions(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return byId<Selected<Action, P>>(
+    before =>
+      client.sendRequest(
+        before === undefined
+          ? config
+          : { ...config, searchParams: { ...config.searchParams, page: undefined, before } },
+      ) as Promise<Selected<Action, P>[]>,
+    options?.signal,
+  );
 }
 
 /** Get a member's custom board backgrounds */
-export async function getMemberBoardBackgrounds(
+export function getMemberBoardBackgrounds(
   client: Client,
   parameters: GetMemberBoardBackgrounds,
   options?: RequestOptions,
-): Promise<BoardBackground[]> {
+): Collection<BoardBackground> {
   const config: SendRequestOptions<BoardBackground[]> = {
     url: `/members/${parameters.id}/boardBackgrounds`,
     method: 'GET',
@@ -191,7 +208,12 @@ export async function getMemberBoardBackgrounds(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<BoardBackground>(
+    client.sendRequest(config) as Promise<BoardBackground[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Upload a new boardBackground */
@@ -214,11 +236,11 @@ export async function createMemberBoardBackground(
 }
 
 /** Get a member's board background */
-export async function getMemberBoardBackground(
+export function getMemberBoardBackground<const P extends GetMemberBoardBackground>(
   client: Client,
-  parameters: GetMemberBoardBackground,
+  parameters: P,
   options?: RequestOptions,
-): Promise<BoardBackground> {
+): Promise<Selected<BoardBackground, P>> {
   const config: SendRequestOptions<BoardBackground> = {
     url: `/members/${parameters.id}/boardBackgrounds/${parameters.idBackground}`,
     method: 'GET',
@@ -229,7 +251,7 @@ export async function getMemberBoardBackground(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<BoardBackground, P>>;
 }
 
 /** Update a board background */
@@ -268,11 +290,11 @@ export async function deleteMemberBoardBackground(
 }
 
 /** List a member's board stars */
-export async function getMemberBoardStars(
+export function getMemberBoardStars(
   client: Client,
   parameters: GetMemberBoardStars,
   options?: RequestOptions,
-): Promise<BoardStars[]> {
+): Collection<BoardStars> {
   const config: SendRequestOptions<BoardStars[]> = {
     url: `/members/${parameters.id}/boardStars`,
     method: 'GET',
@@ -280,7 +302,12 @@ export async function getMemberBoardStars(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<BoardStars>(
+    client.sendRequest(config) as Promise<BoardStars[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Star a new board on behalf of a Member */
@@ -346,11 +373,11 @@ export async function unstarBoard(client: Client, parameters: UnstarBoard, optio
 }
 
 /** Lists the boards that the user is a member of. */
-export async function getMemberBoards(
+export function getMemberBoards<const P extends GetMemberBoards>(
   client: Client,
-  parameters: GetMemberBoards,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Board[]> {
+): Collection<Selected<Board, P>> {
   const config: SendRequestOptions<Board[]> = {
     url: `/members/${parameters.id}/boards`,
     method: 'GET',
@@ -367,15 +394,20 @@ export async function getMemberBoards(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Board, P>>(
+    client.sendRequest(config) as Promise<Selected<Board, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get the boards the member has been invited to */
-export async function getMemberInvitedBoards(
+export function getMemberInvitedBoards<const P extends GetMemberInvitedBoards>(
   client: Client,
-  parameters: GetMemberInvitedBoards,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Board[]> {
+): Collection<Selected<Board, P>> {
   const config: SendRequestOptions<Board[]> = {
     url: `/members/${parameters.id}/boardsInvited`,
     method: 'GET',
@@ -386,34 +418,49 @@ export async function getMemberInvitedBoards(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Board, P>>(
+    client.sendRequest(config) as Promise<Selected<Board, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Gets the cards a member is on */
-export async function getMemberCards(
+export function getMemberCards<const P extends GetMemberCards>(
   client: Client,
-  parameters: GetMemberCards,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Card[]> {
+): Collection<Selected<Card, P>> {
   const config: SendRequestOptions<Card[]> = {
     url: `/members/${parameters.id}/cards`,
     method: 'GET',
     searchParams: {
+      fields: parameters.fields,
+      limit: parameters.limit,
+      since: parameters.since,
+      before: parameters.before,
       filter: parameters.filter,
     },
     schema: z.array(CardSchema),
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return byId<Selected<Card, P>>(
+    before =>
+      client.sendRequest(
+        before === undefined ? config : { ...config, searchParams: { ...config.searchParams, before } },
+      ) as Promise<Selected<Card, P>[]>,
+    options?.signal,
+  );
 }
 
 /** Get a member's custom board backgrounds */
-export async function getMemberCustomBoardBackgrounds(
+export function getMemberCustomBoardBackgrounds(
   client: Client,
   parameters: GetMemberCustomBoardBackgrounds,
   options?: RequestOptions,
-): Promise<BoardBackground[]> {
+): Collection<BoardBackground> {
   const config: SendRequestOptions<BoardBackground[]> = {
     url: `/members/${parameters.id}/customBoardBackgrounds`,
     method: 'GET',
@@ -421,7 +468,12 @@ export async function getMemberCustomBoardBackgrounds(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<BoardBackground>(
+    client.sendRequest(config) as Promise<BoardBackground[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Upload a new custom board background */
@@ -495,11 +547,11 @@ export async function deleteMemberCustomBoardBackground(
 }
 
 /** Get a Member's uploaded custom Emojis */
-export async function getMemberCustomEmojis(
+export function getMemberCustomEmojis(
   client: Client,
   parameters: GetMemberCustomEmojis,
   options?: RequestOptions,
-): Promise<CustomEmoji[]> {
+): Collection<CustomEmoji> {
   const config: SendRequestOptions<CustomEmoji[]> = {
     url: `/members/${parameters.id}/customEmoji`,
     method: 'GET',
@@ -507,7 +559,12 @@ export async function getMemberCustomEmojis(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<CustomEmoji>(
+    client.sendRequest(config) as Promise<CustomEmoji[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Create a new custom Emoji */
@@ -531,11 +588,11 @@ export async function uploadMemberCustomEmoji(
 }
 
 /** Get a Member's custom Emoji */
-export async function getMemberCustomEmoji(
+export function getMemberCustomEmoji<const P extends GetMemberCustomEmoji>(
   client: Client,
-  parameters: GetMemberCustomEmoji,
+  parameters: P,
   options?: RequestOptions,
-): Promise<CustomEmoji> {
+): Promise<Selected<CustomEmoji, P>> {
   const config: SendRequestOptions<CustomEmoji> = {
     url: `/members/${parameters.id}/customEmoji/${parameters.idEmoji}`,
     method: 'GET',
@@ -546,15 +603,15 @@ export async function getMemberCustomEmoji(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<CustomEmoji, P>>;
 }
 
 /** Get a Member's uploaded stickers */
-export async function getMemberCustomStickers(
+export function getMemberCustomStickers(
   client: Client,
   parameters: GetMemberCustomStickers,
   options?: RequestOptions,
-): Promise<CustomSticker[]> {
+): Collection<CustomSticker> {
   const config: SendRequestOptions<CustomSticker[]> = {
     url: `/members/${parameters.id}/customStickers`,
     method: 'GET',
@@ -562,7 +619,12 @@ export async function getMemberCustomStickers(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<CustomSticker>(
+    client.sendRequest(config) as Promise<CustomSticker[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Upload a new custom sticker */
@@ -585,11 +647,11 @@ export async function uploadMemberCustomSticker(
 }
 
 /** Get a Member's custom Sticker */
-export async function getMemberCustomSticker(
+export function getMemberCustomSticker<const P extends GetMemberCustomSticker>(
   client: Client,
-  parameters: GetMemberCustomSticker,
+  parameters: P,
   options?: RequestOptions,
-): Promise<CustomSticker> {
+): Promise<Selected<CustomSticker, P>> {
   const config: SendRequestOptions<CustomSticker> = {
     url: `/members/${parameters.id}/customStickers/${parameters.idSticker}`,
     method: 'GET',
@@ -600,7 +662,7 @@ export async function getMemberCustomSticker(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<CustomSticker, P>>;
 }
 
 /** Delete a Member's custom Sticker */
@@ -619,11 +681,11 @@ export async function deleteMemberCustomSticker(
 }
 
 /** Get a member's notifications */
-export async function getMemberNotifications(
+export function getMemberNotifications<const P extends GetMemberNotifications>(
   client: Client,
-  parameters: GetMemberNotifications,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Notification[]> {
+): Collection<Selected<Notification, P>> {
   const config: SendRequestOptions<Notification[]> = {
     url: `/members/${parameters.id}/notifications`,
     method: 'GET',
@@ -644,15 +706,23 @@ export async function getMemberNotifications(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return byId<Selected<Notification, P>>(
+    before =>
+      client.sendRequest(
+        before === undefined
+          ? config
+          : { ...config, searchParams: { ...config.searchParams, page: undefined, before } },
+      ) as Promise<Selected<Notification, P>[]>,
+    options?.signal,
+  );
 }
 
 /** Get a member's Workspaces */
-export async function getMemberOrganizations(
+export function getMemberOrganizations<const P extends GetMemberOrganizations>(
   client: Client,
-  parameters: GetMemberOrganizations,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Organization[]> {
+): Collection<Selected<Organization, P>> {
   const config: SendRequestOptions<Organization[]> = {
     url: `/members/${parameters.id}/organizations`,
     method: 'GET',
@@ -665,15 +735,20 @@ export async function getMemberOrganizations(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Organization, P>>(
+    client.sendRequest(config) as Promise<Selected<Organization, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get a member's Workspaces they have been invited to */
-export async function getMemberInvitedOrganizations(
+export function getMemberInvitedOrganizations<const P extends GetMemberInvitedOrganizations>(
   client: Client,
-  parameters: GetMemberInvitedOrganizations,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Organization[]> {
+): Collection<Selected<Organization, P>> {
   const config: SendRequestOptions<Organization[]> = {
     url: `/members/${parameters.id}/organizationsInvited`,
     method: 'GET',
@@ -684,15 +759,20 @@ export async function getMemberInvitedOrganizations(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Organization, P>>(
+    client.sendRequest(config) as Promise<Selected<Organization, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** List the saved searches of a Member */
-export async function getMemberSavedSearches(
+export function getMemberSavedSearches(
   client: Client,
   parameters: GetMemberSavedSearches,
   options?: RequestOptions,
-): Promise<SavedSearch[]> {
+): Collection<SavedSearch> {
   const config: SendRequestOptions<SavedSearch[]> = {
     url: `/members/${parameters.id}/savedSearches`,
     method: 'GET',
@@ -700,7 +780,12 @@ export async function getMemberSavedSearches(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<SavedSearch>(
+    client.sendRequest(config) as Promise<SavedSearch[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Create a saved search */
@@ -777,11 +862,11 @@ export async function deleteMemberSavedSearch(
 }
 
 /** List a members app tokens */
-export async function getMemberTokens(
+export function getMemberTokens(
   client: Client,
   parameters: GetMemberTokens,
   options?: RequestOptions,
-): Promise<Token[]> {
+): Collection<Token> {
   const config: SendRequestOptions<Token[]> = {
     url: `/members/${parameters.id}/tokens`,
     method: 'GET',
@@ -792,7 +877,7 @@ export async function getMemberTokens(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Token>(client.sendRequest(config) as Promise<Token[]>, undefined, undefined, options?.signal);
 }
 
 /** Create a new avatar for a member */
@@ -823,7 +908,7 @@ export async function dismissMemberOneTimeMessage(
     url: `/members/${parameters.id}/oneTimeMessagesDismissed`,
     method: 'POST',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'message'),
     },
     signal: options?.signal,
   };
@@ -832,11 +917,11 @@ export async function dismissMemberOneTimeMessage(
 }
 
 /** Get a member's notification channel settings */
-export async function getMemberNotificationChannelSettings(
+export function getMemberNotificationChannelSettings(
   client: Client,
   parameters: GetMemberNotificationChannelSettings,
   options?: RequestOptions,
-): Promise<NotificationChannelSettings[]> {
+): Collection<NotificationChannelSettings> {
   const config: SendRequestOptions<NotificationChannelSettings[]> = {
     url: `/members/${parameters.id}/notificationChannelSettings`,
     method: 'GET',
@@ -844,7 +929,12 @@ export async function getMemberNotificationChannelSettings(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<NotificationChannelSettings>(
+    client.sendRequest(config) as Promise<NotificationChannelSettings[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Update blocked notification keys of Member on a specific channel */
@@ -916,4 +1006,19 @@ export async function updateMemberNotificationChannelBlockedKey(
   };
 
   return await client.sendRequest(config);
+}
+
+/** @experimental */
+export function getMemberPluginData(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return collection(
+    client.sendRequest({
+      url: '/members/' + parameters.id + '/pluginData',
+      method: 'GET',
+      schema: z.array(PluginDataSchema),
+      signal: options?.signal,
+    }),
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }

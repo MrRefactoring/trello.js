@@ -153,7 +153,7 @@ describe('Actions', () => {
     it('getActionReactionSummary returns summary with a positive count', async () => {
       const summary = await trello.actions.getActionReactionSummary({ idAction: commentActionId });
       expect(Array.isArray(summary)).toBe(true);
-      expect(summary.some(s => s.count > 0)).toBe(true);
+      expect(summary.some(s => (s.count ?? 0) > 0)).toBe(true);
     });
 
     it('deleteActionReaction removes the reaction', async () => {

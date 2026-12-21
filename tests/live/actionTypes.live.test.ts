@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { z } from 'zod';
 import type { TrelloClient } from '../../src/createTrelloClient';
-import { getLiveClient, getRawLiveClient, getMember2Id } from './setup/client';
+import { getLiveClient, getRawLiveClient, hasSecondTestMember, getMember2Id } from './setup/client';
 import { ResourceTracker } from './setup/resources';
 import { testName } from './helpers/naming';
 import { ActionAddAttachmentToCardSchema } from '../../src/models/actionAddAttachmentToCard';
@@ -132,14 +132,16 @@ describe('Action types', () => {
 
     const member2 = getMember2Id();
 
-    await step('addMemberToBoard', () =>
-      trello.boards.updateBoardMember({ id: board.id, idMember: member2, type: 'normal' }));
-    await step('makeAdminOfBoard', () =>
-      trello.boards.updateBoardMember({ id: board.id, idMember: member2, type: 'admin' }));
-    await step('makeNormalMemberOfBoard', () =>
-      trello.boards.updateBoardMember({ id: board.id, idMember: member2, type: 'normal' }));
-    await step('removeBoardMember', () =>
-      trello.boards.removeBoardMember({ id: board.id, idMember: member2 }));
+    if (hasSecondTestMember()) {
+      await step('addMemberToBoard', () =>
+        trello.boards.updateBoardMember({ id: board.id, idMember: member2, type: 'normal' }));
+      await step('makeAdminOfBoard', () =>
+        trello.boards.updateBoardMember({ id: board.id, idMember: member2, type: 'admin' }));
+      await step('makeNormalMemberOfBoard', () =>
+        trello.boards.updateBoardMember({ id: board.id, idMember: member2, type: 'normal' }));
+      await step('removeBoardMember', () =>
+        trello.boards.removeBoardMember({ id: board.id, idMember: member2 }));
+    }
 
     const listA = await trello.lists.createList({ name: testName('list-a'), idBoard: board.id });
     const listB = await trello.lists.createList({ name: testName('list-b'), idBoard: board.id });

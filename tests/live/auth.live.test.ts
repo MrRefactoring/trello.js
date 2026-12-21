@@ -21,7 +21,7 @@ describe('Authentication', () => {
     const member = await trello.members.getMember({ id: 'me' });
 
     expect(typeof member.fullName).toBe('string');
-    expect(member.fullName.length).toBeGreaterThan(0);
+    expect(member.fullName?.length).toBeGreaterThan(0);
   });
 
   it('rejects invalid credentials', async () => {

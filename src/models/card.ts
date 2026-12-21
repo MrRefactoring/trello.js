@@ -1,3 +1,5 @@
+import { BoardSchema } from './board';
+import { TrelloListSchema } from './trelloList';
 import { z } from 'zod';
 import { apiObject, openEnum } from '#/core';
 import { CheckItemStateSchema } from '#/models/checkItemState';
@@ -10,6 +12,9 @@ import { MemberSchema } from '#/models/member';
 import { CardStickerSchema } from '#/models/cardSticker';
 
 export const CardSchema = apiObject({
+  board: BoardSchema.optional(),
+  list: TrelloListSchema.optional(),
+  checklists: z.array(ChecklistSchema).optional(),
   id: z.string(),
   address: z.string().nullish(),
   badges: apiObject({

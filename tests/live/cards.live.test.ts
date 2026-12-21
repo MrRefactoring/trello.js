@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { z } from 'zod';
 import type { TrelloClient } from '../../src/createTrelloClient';
 import { AttachmentSchema } from '../../src/models/attachment';
-import { getLiveClient, getRawLiveClient, getMember2Id } from './setup/client';
+import { getLiveClient, getRawLiveClient, hasSecondTestMember, getMember2Id } from './setup/client';
 import { requireLiveEnv } from './setup/env';
 import { ResourceTracker } from './setup/resources';
 import { testName } from './helpers/naming';
@@ -417,7 +417,7 @@ describe('Cards', () => {
       expect(Array.isArray(members)).toBe(true);
     });
 
-    it('addCardMember returns Member[] including added member', async () => {
+    it.runIf(hasSecondTestMember())('addCardMember returns Member[] including added member', async () => {
       const members = await trello.cards.addCardMember({
         id: cardId,
         value: getMember2Id(),
@@ -427,7 +427,7 @@ describe('Cards', () => {
       expect(members.some(m => m.id === getMember2Id())).toBe(true);
     });
 
-    it('removeCardMember removes the member', async () => {
+    it.runIf(hasSecondTestMember())('removeCardMember removes the member', async () => {
       await expect(
         trello.cards.removeCardMember({ id: cardId, idMember: getMember2Id() }),
       ).resolves.not.toThrow();
@@ -554,16 +554,28 @@ describe('Cards', () => {
       expect(attachment.url).toBeUndefined();
     });
 
-    it('preserves creationMethod when selecting attachment fields', async () => {
-      const fields = ['id', 'creationMethod'];
+    it('preserves the attachment metadata that Trello returns for selected fields', async () => {
+      const fields = ['id', 'creationMethod', 'agentType', 'name'];
       const params = { id: cardId, idAttachment: attachmentId, fields };
       const raw = await getRawLiveClient().cards.getCardAttachment(params);
 
-      expect(raw).toHaveProperty('creationMethod');
+      expect(raw).toMatchObject({ id: attachmentId, name: expect.any(String) });
       expect(await trello.cards.getCardAttachment(params)).toEqual(raw);
       expect(await trello.cards.getCardAttachments({ id: cardId, fields })).toEqual([raw]);
       const card = await trello.cards.getCard({ id: cardId, attachments: true, attachmentFields: fields });
       expect(card.attachments).toEqual([raw]);
+    });
+
+    it('updates a link attachment and reads the new name', async () => {
+      const updated = await trello.cards.updateCardAttachment({
+        id: cardId,
+        idAttachment: attachmentId,
+        name: 'renamed',
+        url: 'https://example.org/',
+      });
+      expect(updated.name).toBe('renamed');
+      const saved = await trello.cards.getCardAttachment({ id: cardId, idAttachment: attachmentId });
+      expect(saved).toMatchObject({ name: 'renamed', url: 'https://example.org/' });
     });
 
     it('deleteCardAttachment removes the attachment', async () => {
@@ -721,7 +733,7 @@ describe('Cards', () => {
       ).resolves.not.toThrow();
 
       const card = await trello.cards.getCard({ id: cardId });
-      expect(card.idLabels.some((id: string) => id === labelId)).toBe(true);
+      expect(card.idLabels?.some(label => (typeof label === 'string' ? label : label.id) === labelId)).toBe(true);
     });
 
     it('removeCardLabel detaches the label', async () => {
@@ -730,7 +742,7 @@ describe('Cards', () => {
       ).resolves.not.toThrow();
 
       const card = await trello.cards.getCard({ id: cardId });
-      expect(card.idLabels.some((id: string) => id === labelId)).toBe(false);
+      expect(card.idLabels?.some(label => (typeof label === 'string' ? label : label.id) === labelId)).toBe(false);
     });
   });
 
@@ -1078,5 +1090,24 @@ describe('Cards', () => {
       const cards = await trello.boards.getBoardCards({ id: boardId });
       expect(Array.isArray(cards)).toBe(true);
     });
+  });
+
+  it('reads plugin data with a standard API token', async () => {
+    expect(await trello.boards.getBoardPluginData({ id: boardId })).toBeInstanceOf(Array);
+    expect(await trello.members.getMemberPluginData({ id: 'me' })).toBeInstanceOf(Array);
+  });
+
+  it('moves and restores a card and reads all pages of a dedicated list', async () => {
+    const list = await trello.lists.createList({ name: testName('pages'), idBoard: boardId });
+    const first = await trello.cards.createCard({ idList: listAId, name: 'First' });
+    await trello.cards.moveCard({ id: first.id, idList: list.id });
+    await trello.cards.archiveCard({ id: first.id });
+    await trello.cards.restoreCard({ id: first.id });
+    const second = await trello.cards.createCard({ idList: list.id, name: 'Second' });
+    const request = trello.lists.getListCards({ id: list.id, fields: ['name'], limit: 1 });
+    expect(await request).toHaveLength(1);
+    const ids: string[] = [];
+    for await (const card of request) ids.push(card.id);
+    expect(ids.sort()).toEqual([first.id, second.id].sort());
   });
 });

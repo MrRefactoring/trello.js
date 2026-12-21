@@ -1,3 +1,6 @@
+import type { Collection } from '#/core/collection';
+import type { Selected } from '#/core/selection';
+import { collection } from '#/core/collection';
 import { ChecklistSchema, type Checklist } from '#/models/checklist';
 import { FieldValueSchema, type FieldValue } from '#/models/fieldValue';
 import { BoardSchema, type Board } from '#/models/board';
@@ -39,11 +42,11 @@ export async function createChecklist(
   return await client.sendRequest(config);
 }
 
-export async function getChecklist(
+export function getChecklist<const P extends GetChecklist>(
   client: Client,
-  parameters: GetChecklist,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Checklist> {
+): Promise<Selected<Checklist, P>> {
   const config: SendRequestOptions<Checklist> = {
     url: `/checklists/${parameters.id}`,
     method: 'GET',
@@ -57,7 +60,7 @@ export async function getChecklist(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Checklist, P>>;
 }
 
 /** Update an existing checklist. */
@@ -128,11 +131,11 @@ export async function updateChecklistField(
   return await client.sendRequest(config);
 }
 
-export async function getChecklistBoard(
+export function getChecklistBoard<const P extends GetChecklistBoard>(
   client: Client,
-  parameters: GetChecklistBoard,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Board> {
+): Promise<Selected<Board, P>> {
   const config: SendRequestOptions<Board> = {
     url: `/checklists/${parameters.id}/board`,
     method: 'GET',
@@ -143,14 +146,14 @@ export async function getChecklistBoard(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Board, P>>;
 }
 
-export async function getChecklistCards(
+export function getChecklistCards(
   client: Client,
   parameters: GetChecklistCards,
   options?: RequestOptions,
-): Promise<Card[]> {
+): Collection<Card> {
   const config: SendRequestOptions<Card[]> = {
     url: `/checklists/${parameters.id}/cards`,
     method: 'GET',
@@ -158,14 +161,14 @@ export async function getChecklistCards(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Card>(client.sendRequest(config) as Promise<Card[]>, undefined, undefined, options?.signal);
 }
 
-export async function getChecklistItems(
+export function getChecklistItems<const P extends GetChecklistItems>(
   client: Client,
-  parameters: GetChecklistItems,
+  parameters: P,
   options?: RequestOptions,
-): Promise<CheckItem[]> {
+): Collection<Selected<CheckItem, P>> {
   const config: SendRequestOptions<CheckItem[]> = {
     url: `/checklists/${parameters.id}/checkItems`,
     method: 'GET',
@@ -177,7 +180,12 @@ export async function getChecklistItems(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<CheckItem, P>>(
+    client.sendRequest(config) as Promise<Selected<CheckItem, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 export async function createChecklistItem(
@@ -203,11 +211,11 @@ export async function createChecklistItem(
   return await client.sendRequest(config);
 }
 
-export async function getChecklistItem(
+export function getChecklistItem<const P extends GetChecklistItem>(
   client: Client,
-  parameters: GetChecklistItem,
+  parameters: P,
   options?: RequestOptions,
-): Promise<CheckItem> {
+): Promise<Selected<CheckItem, P>> {
   const config: SendRequestOptions<CheckItem> = {
     url: `/checklists/${parameters.id}/checkItems/${parameters.idCheckItem}`,
     method: 'GET',
@@ -218,7 +226,7 @@ export async function getChecklistItem(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<CheckItem, P>>;
 }
 
 /** Remove an item from a checklist */

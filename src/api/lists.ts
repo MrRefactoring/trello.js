@@ -1,3 +1,7 @@
+import type { Collection } from '#/core/collection';
+import { aliasValue } from '#/core/aliasValue';
+import type { Selected } from '#/core/selection';
+import { byId } from '#/core/collection';
 import { TrelloListSchema, type TrelloList } from '#/models/trelloList';
 import { ActionSchema, type Action } from '#/models/action';
 import { BoardSchema, type Board } from '#/models/board';
@@ -17,7 +21,11 @@ import type { Client, RequestOptions, SendRequestOptions } from '#/core';
 import { z } from 'zod';
 
 /** Get information about a List */
-export async function getList(client: Client, parameters: GetList, options?: RequestOptions): Promise<TrelloList> {
+export function getList<const P extends GetList>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Promise<Selected<TrelloList, P>> {
   const config: SendRequestOptions<TrelloList> = {
     url: `/lists/${parameters.id}`,
     method: 'GET',
@@ -28,7 +36,7 @@ export async function getList(client: Client, parameters: GetList, options?: Req
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<TrelloList, P>>;
 }
 
 /** Update the properties of a List */
@@ -120,7 +128,7 @@ export async function archiveList(
     url: `/lists/${parameters.id}/closed`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'closed'),
     },
     schema: TrelloListSchema,
     signal: options?.signal,
@@ -139,7 +147,7 @@ export async function moveListToBoard(
     url: `/lists/${parameters.id}/idBoard`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'idBoard'),
     },
     schema: TrelloListSchema,
     signal: options?.signal,
@@ -168,11 +176,11 @@ export async function updateListField(
 }
 
 /** Get the Actions on a List */
-export async function getListActions(
+export function getListActions<const P extends GetListActions>(
   client: Client,
-  parameters: GetListActions,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Action[]> {
+): Collection<Selected<Action, P>> {
   const config: SendRequestOptions<Action[]> = {
     url: `/lists/${parameters.id}/actions`,
     method: 'GET',
@@ -196,11 +204,23 @@ export async function getListActions(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return byId<Selected<Action, P>>(
+    before =>
+      client.sendRequest(
+        before === undefined
+          ? config
+          : { ...config, searchParams: { ...config.searchParams, page: undefined, before } },
+      ) as Promise<Selected<Action, P>[]>,
+    options?.signal,
+  );
 }
 
 /** Get the board a list is on */
-export async function getListBoard(client: Client, parameters: GetListBoard, options?: RequestOptions): Promise<Board> {
+export function getListBoard<const P extends GetListBoard>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Promise<Selected<Board, P>> {
   const config: SendRequestOptions<Board> = {
     url: `/lists/${parameters.id}/board`,
     method: 'GET',
@@ -211,21 +231,45 @@ export async function getListBoard(client: Client, parameters: GetListBoard, opt
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Board, P>>;
 }
 
 /** List the cards in a list */
-export async function getListCards(
+export function getListCards<const P extends GetListCards>(
   client: Client,
-  parameters: GetListCards,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Card[]> {
+): Collection<Selected<Card, P>> {
   const config: SendRequestOptions<Card[]> = {
     url: `/lists/${parameters.id}/cards`,
     method: 'GET',
+    searchParams: {
+      fields: parameters.fields,
+      limit: parameters.limit,
+      since: parameters.since,
+      before: parameters.before,
+    },
     schema: z.array(CardSchema),
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return byId<Selected<Card, P>>(
+    before =>
+      client.sendRequest(
+        before === undefined ? config : { ...config, searchParams: { ...config.searchParams, before } },
+      ) as Promise<Selected<Card, P>[]>,
+    options?.signal,
+  );
+}
+
+export function restoreList(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateList(client, { ...parameters, closed: false }, options);
+}
+
+export function subscribeToList(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateList(client, { ...parameters, subscribed: true }, options);
+}
+
+export function unsubscribeFromList(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateList(client, { ...parameters, subscribed: false }, options);
 }

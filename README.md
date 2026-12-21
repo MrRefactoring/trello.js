@@ -59,6 +59,23 @@ const board = await trello.boards.createBoard({
 console.log(board.url);
 ```
 
+## Search and collections
+
+Use a string, an object, or a fluent builder for Trello search.
+
+```ts
+import { searchQuery } from 'trello.js/search';
+
+const query = searchQuery().board('Development').is('open').not({ has: 'attachments' });
+const cards = trello.search.searchCards({ query, cardFields: ['name'], cardsLimit: 25 });
+const firstPage = await cards;
+for await (const card of cards) {
+  console.log(card.name);
+}
+```
+
+[Search, pagination, Batch and test mocks](https://mrrefactoring.github.io/trello.js/guide/collections)
+
 ## Recipes
 
 ### Boards

@@ -1,3 +1,8 @@
+import type { Collection } from '#/core/collection';
+import { aliasValue } from '#/core/aliasValue';
+import type { Selected } from '#/core/selection';
+import { byId, collection } from '#/core/collection';
+import { PluginDataSchema } from '#/models/pluginData';
 import { MembershipsSchema, type Memberships } from '#/models/memberships';
 import { BoardSchema, type Board } from '#/models/board';
 import { FieldValueSchema, type FieldValue } from '#/models/fieldValue';
@@ -59,11 +64,11 @@ import type { Client, RequestOptions, SendRequestOptions } from '#/core';
 import { z } from 'zod';
 
 /** Get information about the memberships users have to the board. */
-export async function getBoardMemberships(
+export function getBoardMemberships<const P extends GetBoardMemberships>(
   client: Client,
-  parameters: GetBoardMemberships,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Memberships[]> {
+): Collection<Selected<Memberships, P>> {
   const config: SendRequestOptions<Memberships[]> = {
     url: `/boards/${parameters.id}/memberships`,
     method: 'GET',
@@ -80,11 +85,20 @@ export async function getBoardMemberships(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Memberships, P>>(
+    client.sendRequest(config) as Promise<Selected<Memberships, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Request a single board. */
-export async function getBoard(client: Client, parameters: GetBoard, options?: RequestOptions): Promise<Board> {
+export function getBoard<const P extends GetBoard>(
+  client: Client,
+  parameters: P,
+  options?: RequestOptions,
+): Promise<Selected<Board, P>> {
   const config: SendRequestOptions<Board> = {
     url: `/boards/${parameters.id}`,
     method: 'GET',
@@ -110,7 +124,7 @@ export async function getBoard(client: Client, parameters: GetBoard, options?: R
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return client.sendRequest(config) as Promise<Selected<Board, P>>;
 }
 
 /** Update an existing board by id */
@@ -173,11 +187,11 @@ export async function getBoardField<T = unknown>(
  * Get all of the actions of a Board. See [Nested
  * Resources](https://developer.atlassian.com/cloud/trello/guides/rest-api/nested-resources/) for more information.
  */
-export async function getBoardActions(
+export function getBoardActions<const P extends GetBoardActions>(
   client: Client,
-  parameters: GetBoardActions,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Action[]> {
+): Collection<Selected<Action, P>> {
   const config: SendRequestOptions<Action[]> = {
     url: `/boards/${parameters.boardId}/actions`,
     method: 'GET',
@@ -201,14 +215,22 @@ export async function getBoardActions(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return byId<Selected<Action, P>>(
+    before =>
+      client.sendRequest(
+        before === undefined
+          ? config
+          : { ...config, searchParams: { ...config.searchParams, page: undefined, before } },
+      ) as Promise<Selected<Action, P>[]>,
+    options?.signal,
+  );
 }
 
-export async function getBoardStars(
+export function getBoardStars(
   client: Client,
   parameters: GetBoardStars,
   options?: RequestOptions,
-): Promise<BoardStars[]> {
+): Collection<BoardStars> {
   const config: SendRequestOptions<BoardStars[]> = {
     url: `/boards/${parameters.boardId}/boardStars`,
     method: 'GET',
@@ -219,15 +241,20 @@ export async function getBoardStars(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<BoardStars>(
+    client.sendRequest(config) as Promise<BoardStars[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get all of the checklists on a Board. */
-export async function getBoardChecklists(
+export function getBoardChecklists(
   client: Client,
   parameters: GetBoardChecklists,
   options?: RequestOptions,
-): Promise<Checklist[]> {
+): Collection<Checklist> {
   const config: SendRequestOptions<Checklist[]> = {
     url: `/boards/${parameters.id}/checklists`,
     method: 'GET',
@@ -235,53 +262,82 @@ export async function getBoardChecklists(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Checklist>(
+    client.sendRequest(config) as Promise<Checklist[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /**
  * Get all of the open Cards on a Board. See [Nested
  * Resources](https://developer.atlassian.com/cloud/trello/guides/rest-api/nested-resources/) for more information.
  */
-export async function getBoardCards(
+export function getBoardCards<const P extends GetBoardCards>(
   client: Client,
-  parameters: GetBoardCards,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Card[]> {
+): Collection<Selected<Card, P>> {
   const config: SendRequestOptions<Card[]> = {
     url: `/boards/${parameters.id}/cards`,
     method: 'GET',
+    searchParams: {
+      fields: parameters.fields,
+      limit: parameters.limit,
+      since: parameters.since,
+      before: parameters.before,
+    },
     schema: z.array(CardSchema),
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return byId<Selected<Card, P>>(
+    before =>
+      client.sendRequest(
+        before === undefined ? config : { ...config, searchParams: { ...config.searchParams, before } },
+      ) as Promise<Selected<Card, P>[]>,
+    options?.signal,
+  );
 }
 
 /**
  * Get the Cards on a Board that match a given filter. See [Nested
  * Resources](https://developer.atlassian.com/cloud/trello/guides/rest-api/nested-resources/) for more information.
  */
-export async function getBoardCardsByFilter(
+export function getBoardCardsByFilter<const P extends GetBoardCardsByFilter>(
   client: Client,
-  parameters: GetBoardCardsByFilter,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Card[]> {
+): Collection<Selected<Card, P>> {
   const config: SendRequestOptions<Card[]> = {
     url: `/boards/${parameters.id}/cards/${parameters.filter}`,
     method: 'GET',
+    searchParams: {
+      fields: parameters.fields,
+      limit: parameters.limit,
+      since: parameters.since,
+      before: parameters.before,
+    },
     schema: z.array(CardSchema),
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return byId<Selected<Card, P>>(
+    before =>
+      client.sendRequest(
+        before === undefined ? config : { ...config, searchParams: { ...config.searchParams, before } },
+      ) as Promise<Selected<Card, P>[]>,
+    options?.signal,
+  );
 }
 
 /** Get the Custom Field Definitions that exist on a board. */
-export async function getBoardCustomFields(
+export function getBoardCustomFields(
   client: Client,
   parameters: GetBoardCustomFields,
   options?: RequestOptions,
-): Promise<CustomField[]> {
+): Collection<CustomField> {
   const config: SendRequestOptions<CustomField[]> = {
     url: `/boards/${parameters.id}/customFields`,
     method: 'GET',
@@ -289,15 +345,20 @@ export async function getBoardCustomFields(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<CustomField>(
+    client.sendRequest(config) as Promise<CustomField[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get all of the Labels on a Board. */
-export async function getBoardLabels(
+export function getBoardLabels<const P extends GetBoardLabels>(
   client: Client,
-  parameters: GetBoardLabels,
+  parameters: P,
   options?: RequestOptions,
-): Promise<Label[]> {
+): Collection<Selected<Label, P>> {
   const config: SendRequestOptions<Label[]> = {
     url: `/boards/${parameters.id}/labels`,
     method: 'GET',
@@ -309,7 +370,12 @@ export async function getBoardLabels(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<Label, P>>(
+    client.sendRequest(config) as Promise<Selected<Label, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Create a new Label on a Board. */
@@ -333,11 +399,11 @@ export async function createBoardLabel(
 }
 
 /** Get the Lists on a Board */
-export async function getBoardLists(
+export function getBoardLists<const P extends GetBoardLists>(
   client: Client,
-  parameters: GetBoardLists,
+  parameters: P,
   options?: RequestOptions,
-): Promise<TrelloList[]> {
+): Collection<Selected<TrelloList, P>> {
   const config: SendRequestOptions<TrelloList[]> = {
     url: `/boards/${parameters.id}/lists`,
     method: 'GET',
@@ -351,7 +417,12 @@ export async function getBoardLists(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Selected<TrelloList, P>>(
+    client.sendRequest(config) as Promise<Selected<TrelloList, P>[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Create a new List on a Board. */
@@ -374,11 +445,11 @@ export async function createBoardList(
   return await client.sendRequest(config);
 }
 
-export async function getBoardListsByFilter(
+export function getBoardListsByFilter(
   client: Client,
   parameters: GetBoardListsByFilter,
   options?: RequestOptions,
-): Promise<TrelloList[]> {
+): Collection<TrelloList> {
   const config: SendRequestOptions<TrelloList[]> = {
     url: `/boards/${parameters.id}/lists/${parameters.filter}`,
     method: 'GET',
@@ -386,15 +457,20 @@ export async function getBoardListsByFilter(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<TrelloList>(
+    client.sendRequest(config) as Promise<TrelloList[]>,
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }
 
 /** Get the Members for a board */
-export async function getBoardMembers(
+export function getBoardMembers(
   client: Client,
   parameters: GetBoardMembers,
   options?: RequestOptions,
-): Promise<Member[]> {
+): Collection<Member> {
   const config: SendRequestOptions<Member[]> = {
     url: `/boards/${parameters.id}/members`,
     method: 'GET',
@@ -402,7 +478,7 @@ export async function getBoardMembers(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Member>(client.sendRequest(config) as Promise<Member[]>, undefined, undefined, options?.signal);
 }
 
 /** Invite a Member to a Board via their email address. */
@@ -494,7 +570,7 @@ export async function updateBoardEmailPosition(
     url: `/boards/${parameters.id}/myPrefs/emailPosition`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'position'),
     },
     schema: BoardMyPrefsSchema,
     signal: options?.signal,
@@ -513,7 +589,7 @@ export async function updateBoardEmailList(
     url: `/boards/${parameters.id}/myPrefs/idEmailList`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'idList'),
     },
     schema: BoardMyPrefsSchema,
     signal: options?.signal,
@@ -531,7 +607,7 @@ export async function updateBoardShowSidebar(
     url: `/boards/${parameters.id}/myPrefs/showSidebar`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'visible'),
     },
     schema: BoardMyPrefsSchema,
     signal: options?.signal,
@@ -549,7 +625,7 @@ export async function updateBoardShowSidebarActivity(
     url: `/boards/${parameters.id}/myPrefs/showSidebarActivity`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'visible'),
     },
     schema: BoardMyPrefsSchema,
     signal: options?.signal,
@@ -567,7 +643,7 @@ export async function updateBoardShowSidebarBoardActions(
     url: `/boards/${parameters.id}/myPrefs/showSidebarBoardActions`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'visible'),
     },
     schema: BoardMyPrefsSchema,
     signal: options?.signal,
@@ -585,7 +661,7 @@ export async function updateBoardShowSidebarMembers(
     url: `/boards/${parameters.id}/myPrefs/showSidebarMembers`,
     method: 'PUT',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'visible'),
     },
     schema: BoardMyPrefsSchema,
     signal: options?.signal,
@@ -660,7 +736,7 @@ export async function addBoardTag(client: Client, parameters: AddBoardTag, optio
     url: `/boards/${parameters.id}/idTags`,
     method: 'POST',
     searchParams: {
-      value: parameters.value,
+      value: aliasValue(parameters, 'idTag'),
     },
     schema: TagSchema,
     signal: options?.signal,
@@ -685,11 +761,11 @@ export async function markBoardAsViewed(
 }
 
 /** Get the enabled Power-Ups on a board */
-export async function getBoardPlugins(
+export function getBoardPlugins(
   client: Client,
   parameters: GetBoardPlugins,
   options?: RequestOptions,
-): Promise<Plugin[]> {
+): Collection<Plugin> {
   const config: SendRequestOptions<Plugin[]> = {
     url: `/boards/${parameters.id}/boardPlugins`,
     method: 'GET',
@@ -697,7 +773,7 @@ export async function getBoardPlugins(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Plugin>(client.sendRequest(config) as Promise<Plugin[]>, undefined, undefined, options?.signal);
 }
 
 /** Enable a Power-Up on a Board */
@@ -735,11 +811,11 @@ export async function disableBoardPlugin(
 }
 
 /** List the Power-Ups on a board */
-export async function getBoardPowerUps(
+export function getBoardPowerUps(
   client: Client,
   parameters: GetBoardPowerUps,
   options?: RequestOptions,
-): Promise<Plugin[]> {
+): Collection<Plugin> {
   const config: SendRequestOptions<Plugin[]> = {
     url: `/boards/${parameters.id}/plugins`,
     method: 'GET',
@@ -750,7 +826,7 @@ export async function getBoardPowerUps(
     signal: options?.signal,
   };
 
-  return await client.sendRequest(config);
+  return collection<Plugin>(client.sendRequest(config) as Promise<Plugin[]>, undefined, undefined, options?.signal);
 }
 
 /** Kick off an export of a board. Only one export may be in progress for a board at a time. */
@@ -833,4 +909,43 @@ export async function getBoardMostRecentExport(
   };
 
   return await client.sendRequest(config);
+}
+
+export function moveBoardToOrganization(
+  client: Client,
+  parameters: { id: string; idOrganization: string },
+  options?: RequestOptions,
+) {
+  return updateBoard(client, { ...parameters }, options);
+}
+
+export function archiveBoard(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateBoard(client, { ...parameters, closed: true }, options);
+}
+
+export function restoreBoard(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateBoard(client, { ...parameters, closed: false }, options);
+}
+
+export function subscribeToBoard(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateBoard(client, { ...parameters, subscribed: 'true' }, options);
+}
+
+export function unsubscribeFromBoard(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateBoard(client, { ...parameters, subscribed: 'false' }, options);
+}
+
+/** @experimental */
+export function getBoardPluginData(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return collection(
+    client.sendRequest({
+      url: '/boards/' + parameters.id + '/pluginData',
+      method: 'GET',
+      schema: z.array(PluginDataSchema),
+      signal: options?.signal,
+    }),
+    undefined,
+    undefined,
+    options?.signal,
+  );
 }

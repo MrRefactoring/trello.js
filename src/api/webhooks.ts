@@ -97,3 +97,11 @@ export async function getWebhookField<T = unknown>(
 
   return await client.sendRequest(config);
 }
+
+export function enableWebhook(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateWebhook(client, { ...parameters, active: true }, options);
+}
+
+export function disableWebhook(client: Client, parameters: { id: string }, options?: RequestOptions) {
+  return updateWebhook(client, { ...parameters, active: false }, options);
+}
